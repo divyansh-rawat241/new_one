@@ -1,0 +1,31 @@
+[
+  {
+    "mode": "crash_recovery_fixed_head",
+    "states_explored": 90,
+    "recovered_at_e0": 3,
+    "recovered_at_e1": 35,
+    "violation_count": 0,
+    "passed": true
+  },
+  {
+    "mode": "append_interleaving_no_cas_bug",
+    "states_explored": 9,
+    "violation_count": 1,
+    "sample_violation": {
+      "inv": "P6-no-lost-append",
+      "trace": [
+        "DEL:capture(W=10)",
+        "APP:ev11(W=10->11)",
+        "DEL:blind_overwrite"
+      ]
+    },
+    "passed": false
+  },
+  {
+    "mode": "append_interleaving_cas",
+    "states_explored": 9,
+    "violation_count": 0,
+    "sample_violation": null,
+    "passed": true
+  }
+]

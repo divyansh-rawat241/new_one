@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tgn-event-erasure"
+version = "0.1.0"
+description = "Exact Event Erasure in Temporal Graph Networks Under a Fixed Storage Budget"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "torch>=2.2",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+pyg = [
+    "torch-geometric>=2.5",
+]
+
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["erasure*", "experiments*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra"

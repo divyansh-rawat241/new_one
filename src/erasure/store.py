@@ -1,0 +1,1282 @@
+"""SQLite WAL durable store for events, incidence, fragments, manifests, journals, and receipts."""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+
+from erasure.checkpoints import (
+    decode_node_state,
+    decode_shard,
+    encode_node_state,
+    encode_shard,
+    fragment_content_hash,
+)
+from erasure.types import (
+    BudgetInfeasibleError,
+    CODEC_VERSION,
+    Event,
+    IncompatibleModelError,
+    JOURNAL_INDEX_ENTRY_BYTES,
+    JOURNAL_ROW_FIXED_BYTES,
+    MANIFEST_ENTRY_FIXED_BYTES,
+    MANIFEST_ROW_FIXED_BYTES,
+    NeighborEntry,
+    NodeState,
+    Receipt,
+    RecoveryError,
+    SERVICE_STATE_FIXED_BYTES,
+    ServiceConfig,
+    fingerprint_targets,
+    receipt_logical_bytes,
+)
+
+FaultHook = Callable[[str], None]
+
+
+@dataclass(frozen=True)
+class BudgetBreakdown:
+    """Exact logical byte breakdown of committed repair artifacts and common store."""
+
+    budget_b: int
+    total_repair_bytes: int
+    unique_fragment_bytes: int
+    manifest_bytes: int
+    service_state_bytes: int
+    receipt_bytes: int
+    journal_bytes: int
+    journal_index_bytes: int
+    common_event_bytes: int
+    common_incidence_bytes: int
+    num_unique_fragments: int
+    num_manifests: int
+    num_journal_entries: int
+    num_receipts: int
+    db_file_bytes: int
+    wal_file_bytes: int
+    shm_file_bytes: int
+
+    @property
+    def within_budget(self) -> bool:
+        return self.total_repair_bytes <= self.budget_b
+
+    def to_dict(self) -> dict[str, int | bool]:
+        return {
+            "budget_b": self.budget_b,
+            "total_repair_bytes": self.total_repair_bytes,
+            "unique_fragment_bytes": self.unique_fragment_bytes,
+            "manifest_bytes": self.manifest_bytes,
+            "service_state_bytes": self.service_state_bytes,
+            "receipt_bytes": self.receipt_bytes,
+            "journal_bytes": self.journal_bytes,
+            "journal_index_bytes": self.journal_index_bytes,
+            "common_event_bytes": self.common_event_bytes,
+            "common_incidence_bytes": self.common_incidence_bytes,
+            "num_unique_fragments": self.num_unique_fragments,
+            "num_manifests": self.num_manifests,
+            "num_journal_entries": self.num_journal_entries,
+            "num_receipts": self.num_receipts,
+            "db_file_bytes": self.db_file_bytes,
+            "wal_file_bytes": self.wal_file_bytes,
+            "shm_file_bytes": self.shm_file_bytes,
+            "within_budget": self.within_budget,
+        }
+
+
+@dataclass(frozen=True)
+class ServiceStateRow:
+    """Snapshot of the single service_state row."""
+
+    active_epoch: int
+    head_position: int
+    next_position: int
+    last_timestamp: float | None
+    last_event_id: str | None
+    anchor_cut: int
+    anchor_manifest_id: int | None
+    head_manifest_id: int | None
+    model_id: str
+    config_hash: str
+    policy: str
+    horizon_h: int
+    budget_b: int
+    shard_size: int
+    num_nodes: int
+    memory_dim: int
+    codec_version: int
+    replay_on_restart: bool
+    retry_ttl_epochs: int
+    journal_min_cut: int | None
+
+
+@dataclass(frozen=True)
+class ManifestInfo:
+    manifest_id: int
+    cut: int
+    epoch: int
+    kind: str
+    valid: bool
+    created_epoch: int
+    byte_length: int
+
+
+@dataclass(frozen=True)
+class JournalRecord:
+    position: int
+    event_id: str
+    source: int
+    destination: int
+    pre_src: NodeState
+    pre_dst: NodeState
+    post_src: NodeState
+    post_dst: NodeState
+    epoch: int
+
+
+_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS events (
+    position INTEGER PRIMARY KEY,
+    event_id TEXT UNIQUE NOT NULL,
+    timestamp REAL NOT NULL,
+    source INTEGER NOT NULL,
+    destination INTEGER NOT NULL,
+    feature_blob BLOB NOT NULL,
+    is_post_deploy INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_event_id ON events(event_id);
+
+CREATE TABLE IF NOT EXISTS incidence (
+    node_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    event_id TEXT NOT NULL,
+    PRIMARY KEY (node_id, position)
+);
+
+CREATE INDEX IF NOT EXISTS idx_incidence_node_pos_desc ON incidence(node_id, position DESC);
+
+CREATE TABLE IF NOT EXISTS fragments (
+    fragment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    content_hash TEXT UNIQUE NOT NULL,
+    shard_id INTEGER NOT NULL,
+    state_bytes BLOB NOT NULL,
+    codec_version INTEGER NOT NULL,
+    byte_length INTEGER NOT NULL,
+    created_epoch INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS manifests (
+    manifest_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cut INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    valid INTEGER NOT NULL DEFAULT 1,
+    created_epoch INTEGER NOT NULL,
+    byte_length INTEGER NOT NULL,
+    UNIQUE(cut, epoch, kind)
+);
+
+CREATE TABLE IF NOT EXISTS manifest_fragments (
+    manifest_id INTEGER NOT NULL REFERENCES manifests(manifest_id) ON DELETE CASCADE,
+    shard_id INTEGER NOT NULL,
+    fragment_id INTEGER NOT NULL REFERENCES fragments(fragment_id),
+    PRIMARY KEY (manifest_id, shard_id)
+);
+
+CREATE TABLE IF NOT EXISTS service_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    active_epoch INTEGER NOT NULL,
+    head_position INTEGER NOT NULL,
+    next_position INTEGER NOT NULL,
+    last_timestamp REAL,
+    last_event_id TEXT,
+    anchor_cut INTEGER NOT NULL,
+    anchor_manifest_id INTEGER REFERENCES manifests(manifest_id),
+    head_manifest_id INTEGER REFERENCES manifests(manifest_id),
+    model_id TEXT NOT NULL,
+    config_hash TEXT NOT NULL,
+    policy TEXT NOT NULL,
+    horizon_h INTEGER NOT NULL,
+    budget_b INTEGER NOT NULL,
+    shard_size INTEGER NOT NULL,
+    num_nodes INTEGER NOT NULL,
+    memory_dim INTEGER NOT NULL,
+    codec_version INTEGER NOT NULL,
+    replay_on_restart INTEGER NOT NULL,
+    retry_ttl_epochs INTEGER NOT NULL,
+    journal_min_cut INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS deletion_receipts (
+    request_id TEXT PRIMARY KEY,
+    target_fingerprint TEXT NOT NULL,
+    target_positions_json TEXT NOT NULL,
+    target_event_ids_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    epoch INTEGER NOT NULL,
+    head_position INTEGER NOT NULL,
+    fallback_reason TEXT,
+    created_at_epoch INTEGER NOT NULL,
+    expires_at_epoch INTEGER NOT NULL,
+    byte_length INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS journal_entries (
+    position INTEGER PRIMARY KEY,
+    event_id TEXT NOT NULL,
+    source INTEGER NOT NULL,
+    destination INTEGER NOT NULL,
+    pre_src BLOB NOT NULL,
+    pre_dst BLOB NOT NULL,
+    post_src BLOB NOT NULL,
+    post_dst BLOB NOT NULL,
+    epoch INTEGER NOT NULL,
+    byte_length INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS journal_index (
+    node_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (node_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS model_blobs (
+    model_id TEXT PRIMARY KEY,
+    weights_bytes BLOB NOT NULL,
+    config_json TEXT NOT NULL
+);
+"""
+
+
+class SQLiteStore:
+    """Durable SQLite store enforcing WAL mode, synchronous=FULL, and foreign keys."""
+
+    def __init__(self, db_path: str | Path) -> None:
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        # isolation_level=None lets us manage BEGIN IMMEDIATE / COMMIT / ROLLBACK explicitly.
+        self.conn = sqlite3.connect(str(self.db_path), isolation_level=None)
+        self.conn.row_factory = sqlite3.Row
+        self.journal_mode, self.synchronous_level = self._configure_pragmas()
+        self.conn.executescript(_SCHEMA_SQL)
+
+    def _configure_pragmas(self) -> tuple[str, int]:
+        self.conn.execute("PRAGMA busy_timeout = 5000;")
+        self.conn.execute("PRAGMA foreign_keys = ON;")
+        mode_row = self.conn.execute("PRAGMA journal_mode = WAL;").fetchone()
+        mode = str(mode_row[0]).lower() if mode_row else ""
+        if mode != "wal":
+            raise RuntimeError(f"Expected SQLite WAL mode, got {mode!r}")
+        self.conn.execute("PRAGMA synchronous = FULL;")
+        sync_row = self.conn.execute("PRAGMA synchronous;").fetchone()
+        sync_level = int(sync_row[0]) if sync_row else -1
+        if sync_level != 2:  # FULL == 2 in SQLite
+            raise RuntimeError(f"Expected SQLite synchronous=FULL (2), got {sync_level}")
+        fk_row = self.conn.execute("PRAGMA foreign_keys;").fetchone()
+        if not fk_row or int(fk_row[0]) != 1:
+            raise RuntimeError("Failed to enable SQLite foreign_keys")
+        return mode, sync_level
+
+    def close(self) -> None:
+        self.conn.close()
+
+    def is_initialized(self) -> bool:
+        row = self.conn.execute("SELECT 1 FROM service_state WHERE id = 1").fetchone()
+        return row is not None
+
+    def get_service_state(self) -> ServiceStateRow:
+        row = self.conn.execute("SELECT * FROM service_state WHERE id = 1").fetchone()
+        if row is None:
+            raise RecoveryError("Database service_state is missing (uninitialized store)")
+        return ServiceStateRow(
+            active_epoch=int(row["active_epoch"]),
+            head_position=int(row["head_position"]),
+            next_position=int(row["next_position"]),
+            last_timestamp=float(row["last_timestamp"]) if row["last_timestamp"] is not None else None,
+            last_event_id=str(row["last_event_id"]) if row["last_event_id"] is not None else None,
+            anchor_cut=int(row["anchor_cut"]),
+            anchor_manifest_id=int(row["anchor_manifest_id"]) if row["anchor_manifest_id"] is not None else None,
+            head_manifest_id=int(row["head_manifest_id"]) if row["head_manifest_id"] is not None else None,
+            model_id=str(row["model_id"]),
+            config_hash=str(row["config_hash"]),
+            policy=str(row["policy"]),
+            horizon_h=int(row["horizon_h"]),
+            budget_b=int(row["budget_b"]),
+            shard_size=int(row["shard_size"]),
+            num_nodes=int(row["num_nodes"]),
+            memory_dim=int(row["memory_dim"]),
+            codec_version=int(row["codec_version"]),
+            replay_on_restart=bool(row["replay_on_restart"]),
+            retry_ttl_epochs=int(row["retry_ttl_epochs"]),
+            journal_min_cut=int(row["journal_min_cut"]) if row["journal_min_cut"] is not None else None,
+        )
+
+    def verify_compatibility(self, config: ServiceConfig) -> None:
+        state = self.get_service_state()
+        if state.model_id != config.model_id:
+            raise IncompatibleModelError(
+                f"Model mismatch: store={state.model_id} != config={config.model_id}"
+            )
+        if state.codec_version != config.codec_version:
+            raise IncompatibleModelError(
+                f"Codec mismatch: store={state.codec_version} != config={config.codec_version}"
+            )
+        if state.num_nodes != config.num_nodes or state.memory_dim != config.memory_dim:
+            raise IncompatibleModelError(
+                f"Shape mismatch: store=({state.num_nodes},{state.memory_dim}) "
+                f"!= config=({config.num_nodes},{config.memory_dim})"
+            )
+        if state.policy != config.policy:
+            raise IncompatibleModelError(
+                f"Policy mismatch: store={state.policy} != config={config.policy}"
+            )
+        if state.horizon_h != config.horizon_h or state.budget_b != config.budget_b:
+            raise IncompatibleModelError(
+                f"Constraint mismatch: store=(H={state.horizon_h},B={state.budget_b}) "
+                f"!= config=(H={config.horizon_h},B={config.budget_b})"
+            )
+
+    def begin(self) -> None:
+        self.conn.execute("BEGIN IMMEDIATE;")
+
+    def commit(self) -> None:
+        self.conn.execute("COMMIT;")
+
+    def rollback(self) -> None:
+        if self.conn.in_transaction:
+            self.conn.execute("ROLLBACK;")
+
+    def wal_checkpoint_truncate(self) -> None:
+        """Explicitly checkpoint WAL pages (used only at controlled measurement points)."""
+        self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+
+    def store_model_blob(self, model_id: str, weights_bytes: bytes, config_dict: dict) -> None:
+        self.conn.execute(
+            """
+            INSERT OR REPLACE INTO model_blobs (model_id, weights_bytes, config_json)
+            VALUES (?, ?, ?)
+            """,
+            (model_id, weights_bytes, json.dumps(config_dict, sort_keys=True)),
+        )
+
+    def load_model_blob(self, model_id: str) -> tuple[bytes, dict] | None:
+        row = self.conn.execute(
+            "SELECT weights_bytes, config_json FROM model_blobs WHERE model_id = ?",
+            (model_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return bytes(row["weights_bytes"]), json.loads(row["config_json"])
+
+    # ------------------------------------------------------------------
+    # Fragment & manifest operations (must be called inside a transaction)
+    # ------------------------------------------------------------------
+
+    def _upsert_fragment(
+        self,
+        shard_id: int,
+        state_bytes: bytes,
+        epoch: int,
+        codec_version: int = CODEC_VERSION,
+    ) -> tuple[int, bool, int]:
+        """Insert immutable fragment if not already present.
+
+        Returns (fragment_id, created_new, byte_length).
+        """
+        content_hash = fragment_content_hash(shard_id, state_bytes, codec_version)
+        existing = self.conn.execute(
+            "SELECT fragment_id, byte_length FROM fragments WHERE content_hash = ?",
+            (content_hash,),
+        ).fetchone()
+        if existing is not None:
+            return int(existing["fragment_id"]), False, int(existing["byte_length"])
+        byte_len = len(state_bytes)
+        cur = self.conn.execute(
+            """
+            INSERT INTO fragments (content_hash, shard_id, state_bytes, codec_version, byte_length, created_epoch)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (content_hash, shard_id, state_bytes, codec_version, byte_len, epoch),
+        )
+        return int(cur.lastrowid), True, byte_len
+
+    def write_snapshot_manifest(
+        self,
+        *,
+        cut: int,
+        epoch: int,
+        kind: str,
+        memories: np.ndarray,
+        timestamps: np.ndarray,
+        config: ServiceConfig,
+        reuse_fragment_map: dict[int, int] | None = None,
+    ) -> tuple[int, int, int, int, int]:
+        """Write a complete manifest mapping every shard to a fragment.
+
+        Returns (manifest_id, fragments_reused, fragments_written, bytes_written, bytes_reused).
+        """
+        num_shards = config.num_shards()
+        manifest_bytes = MANIFEST_ROW_FIXED_BYTES + num_shards * MANIFEST_ENTRY_FIXED_BYTES
+
+        existing = self.conn.execute(
+            "SELECT manifest_id FROM manifests WHERE cut = ? AND epoch = ? AND kind = ?",
+            (cut, epoch, kind),
+        ).fetchone()
+        if existing is not None:
+            mid = int(existing["manifest_id"])
+            self.conn.execute("DELETE FROM manifest_fragments WHERE manifest_id = ?", (mid,))
+            self.conn.execute(
+                "UPDATE manifests SET valid = 1, created_epoch = ?, byte_length = ? WHERE manifest_id = ?",
+                (epoch, manifest_bytes, mid),
+            )
+        else:
+            cur = self.conn.execute(
+                """
+                INSERT INTO manifests (cut, epoch, kind, valid, created_epoch, byte_length)
+                VALUES (?, ?, ?, 1, ?, ?)
+                """,
+                (cut, epoch, kind, epoch, manifest_bytes),
+            )
+            mid = int(cur.lastrowid)
+
+        reused = 0
+        written = 0
+        bytes_written = 0
+        bytes_reused = 0
+        reuse_map = reuse_fragment_map or {}
+
+        for shard_id in range(num_shards):
+            if shard_id in reuse_map:
+                frag_id = int(reuse_map[shard_id])
+                row = self.conn.execute(
+                    "SELECT byte_length FROM fragments WHERE fragment_id = ?",
+                    (frag_id,),
+                ).fetchone()
+                if row is None:
+                    raise RecoveryError(f"Attempted to reuse missing fragment_id={frag_id}")
+                reused += 1
+                bytes_reused += int(row["byte_length"])
+            else:
+                start, end = config.shard_bounds(shard_id)
+                blob = encode_shard(
+                    shard_id,
+                    memories[start:end],
+                    timestamps[start:end],
+                    codec_version=config.codec_version,
+                )
+                frag_id, created_new, blen = self._upsert_fragment(
+                    shard_id, blob, epoch, config.codec_version
+                )
+                if created_new:
+                    written += 1
+                    bytes_written += blen
+                else:
+                    reused += 1
+                    bytes_reused += blen
+
+            self.conn.execute(
+                """
+                INSERT INTO manifest_fragments (manifest_id, shard_id, fragment_id)
+                VALUES (?, ?, ?)
+                """,
+                (mid, shard_id, frag_id),
+            )
+
+        return mid, reused, written, bytes_written + manifest_bytes, bytes_reused
+
+    def get_manifest_fragment_map(self, manifest_id: int) -> dict[int, int]:
+        rows = self.conn.execute(
+            "SELECT shard_id, fragment_id FROM manifest_fragments WHERE manifest_id = ?",
+            (manifest_id,),
+        ).fetchall()
+        return {int(r["shard_id"]): int(r["fragment_id"]) for r in rows}
+
+    def load_manifest_state(
+        self,
+        manifest_id: int,
+        config: ServiceConfig,
+    ) -> tuple[np.ndarray, np.ndarray, int]:
+        """Load full (memories, timestamps, bytes_loaded) for a manifest.
+
+        Raises RecoveryError if any shard mapping or fragment blob is missing.
+        """
+        mrow = self.conn.execute(
+            "SELECT manifest_id, valid FROM manifests WHERE manifest_id = ?",
+            (manifest_id,),
+        ).fetchone()
+        if mrow is None or int(mrow["valid"]) != 1:
+            raise RecoveryError(f"Manifest {manifest_id} missing or invalid")
+
+        rows = self.conn.execute(
+            """
+            SELECT mf.shard_id, f.state_bytes, f.byte_length
+            FROM manifest_fragments mf
+            JOIN fragments f ON mf.fragment_id = f.fragment_id
+            WHERE mf.manifest_id = ?
+            ORDER BY mf.shard_id ASC
+            """,
+            (manifest_id,),
+        ).fetchall()
+
+        expected_shards = config.num_shards()
+        if len(rows) != expected_shards:
+            raise RecoveryError(
+                f"Incomplete manifest {manifest_id}: found {len(rows)}/{expected_shards} shards"
+            )
+
+        memories = np.zeros((config.num_nodes, config.memory_dim), dtype=np.float32)
+        timestamps = np.zeros((config.num_nodes,), dtype=np.float64)
+        bytes_loaded = 0
+
+        for row in rows:
+            sid = int(row["shard_id"])
+            blob = bytes(row["state_bytes"])
+            bytes_loaded += int(row["byte_length"])
+            start, end = config.shard_bounds(sid)
+            smem, sts = decode_shard(
+                blob,
+                expected_shard_id=sid,
+                expected_memory_dim=config.memory_dim,
+                expected_codec_version=config.codec_version,
+            )
+            if smem.shape[0] != (end - start):
+                raise RecoveryError(
+                    f"Shard {sid} node count mismatch: {smem.shape[0]} != {end - start}"
+                )
+            memories[start:end] = smem
+            timestamps[start:end] = sts
+
+        return memories, timestamps, bytes_loaded
+
+    def load_shard_from_manifest(
+        self,
+        manifest_id: int,
+        shard_id: int,
+        config: ServiceConfig,
+    ) -> tuple[np.ndarray, np.ndarray, int]:
+        """Load one shard slice (memories, timestamps, bytes_loaded) from a manifest."""
+        row = self.conn.execute(
+            """
+            SELECT f.state_bytes, f.byte_length
+            FROM manifest_fragments mf
+            JOIN fragments f ON mf.fragment_id = f.fragment_id
+            WHERE mf.manifest_id = ? AND mf.shard_id = ?
+            """,
+            (manifest_id, shard_id),
+        ).fetchone()
+        if row is None:
+            raise RecoveryError(f"Missing shard {shard_id} in manifest {manifest_id}")
+        blob = bytes(row["state_bytes"])
+        smem, sts = decode_shard(
+            blob,
+            expected_shard_id=shard_id,
+            expected_memory_dim=config.memory_dim,
+            expected_codec_version=config.codec_version,
+        )
+        return smem, sts, int(row["byte_length"])
+
+    def list_valid_manifests(self, *, kind: str | None = None) -> list[ManifestInfo]:
+        if kind is not None:
+            rows = self.conn.execute(
+                """
+                SELECT manifest_id, cut, epoch, kind, valid, created_epoch, byte_length
+                FROM manifests
+                WHERE valid = 1 AND kind = ?
+                ORDER BY cut ASC, epoch DESC
+                """,
+                (kind,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                """
+                SELECT manifest_id, cut, epoch, kind, valid, created_epoch, byte_length
+                FROM manifests
+                WHERE valid = 1
+                ORDER BY cut ASC, epoch DESC
+                """
+            ).fetchall()
+        return [
+            ManifestInfo(
+                manifest_id=int(r["manifest_id"]),
+                cut=int(r["cut"]),
+                epoch=int(r["epoch"]),
+                kind=str(r["kind"]),
+                valid=bool(r["valid"]),
+                created_epoch=int(r["created_epoch"]),
+                byte_length=int(r["byte_length"]),
+            )
+            for r in rows
+        ]
+
+    def retire_manifests_from_cut(self, earliest_cut: int, *, keep_anchor_id: int | None) -> int:
+        """Delete non-anchor manifests with cut >= earliest_cut."""
+        if keep_anchor_id is not None:
+            cur = self.conn.execute(
+                """
+                DELETE FROM manifests
+                WHERE kind != 'anchor' AND cut >= ? AND manifest_id != ?
+                """,
+                (earliest_cut, keep_anchor_id),
+            )
+        else:
+            cur = self.conn.execute(
+                "DELETE FROM manifests WHERE kind != 'anchor' AND cut >= ?",
+                (earliest_cut,),
+            )
+        return cur.rowcount
+
+    def retire_manifests_before_cut(self, min_cut: int, *, keep_anchor_id: int | None) -> int:
+        """Delete non-anchor checkpoint manifests strictly older than new anchor cut."""
+        if keep_anchor_id is not None:
+            cur = self.conn.execute(
+                """
+                DELETE FROM manifests
+                WHERE kind = 'checkpoint' AND cut <= ? AND manifest_id != ?
+                """,
+                (min_cut, keep_anchor_id),
+            )
+        else:
+            cur = self.conn.execute(
+                "DELETE FROM manifests WHERE kind = 'checkpoint' AND cut <= ?",
+                (min_cut,),
+            )
+        return cur.rowcount
+
+    def delete_manifest(self, manifest_id: int) -> None:
+        self.conn.execute("DELETE FROM manifests WHERE manifest_id = ?", (manifest_id,))
+
+    def gc_orphan_fragments(self) -> int:
+        """Delete immutable fragments no longer referenced by any manifest."""
+        cur = self.conn.execute(
+            """
+            DELETE FROM fragments
+            WHERE NOT EXISTS (
+                SELECT 1 FROM manifest_fragments mf WHERE mf.fragment_id = fragments.fragment_id
+            )
+            """
+        )
+        return cur.rowcount
+
+    def delete_manifest_for_test(self, manifest_id: int) -> None:
+        """Test helper to simulate missing optional checkpoint/head fragment."""
+        self.begin()
+        try:
+            state = self.get_service_state()
+            if state.head_manifest_id == manifest_id:
+                self.conn.execute(
+                    "UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1"
+                )
+            self.conn.execute("DELETE FROM manifests WHERE manifest_id = ?", (manifest_id,))
+            self.gc_orphan_fragments()
+            self.commit()
+        except Exception:
+            self.rollback()
+            raise
+
+    # ------------------------------------------------------------------
+    # Event store & incidence queries
+    # ------------------------------------------------------------------
+
+    def insert_event(self, event: Event) -> None:
+        blob = event.feature_bytes()
+        self.conn.execute(
+            """
+            INSERT INTO events (position, event_id, timestamp, source, destination, feature_blob, is_post_deploy)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event.position,
+                event.event_id,
+                float(event.timestamp),
+                int(event.source),
+                int(event.destination),
+                blob,
+                1 if event.is_post_deploy else 0,
+            ),
+        )
+        self.conn.execute(
+            "INSERT INTO incidence (node_id, position, event_id) VALUES (?, ?, ?)",
+            (int(event.source), event.position, event.event_id),
+        )
+        self.conn.execute(
+            "INSERT INTO incidence (node_id, position, event_id) VALUES (?, ?, ?)",
+            (int(event.destination), event.position, event.event_id),
+        )
+
+    def delete_event_rows(self, positions: list[int]) -> None:
+        for pos in positions:
+            self.conn.execute("DELETE FROM events WHERE position = ?", (pos,))
+            self.conn.execute("DELETE FROM incidence WHERE position = ?", (pos,))
+
+    def _row_to_event(self, row: sqlite3.Row) -> Event:
+        feat = np.frombuffer(bytes(row["feature_blob"]), dtype=np.float32)
+        return Event(
+            position=int(row["position"]),
+            event_id=str(row["event_id"]),
+            timestamp=float(row["timestamp"]),
+            source=int(row["source"]),
+            destination=int(row["destination"]),
+            features=np.array(feat, dtype=np.float32, copy=True),
+            is_post_deploy=bool(row["is_post_deploy"]),
+        )
+
+    def get_event_by_id(self, event_id: str) -> Event | None:
+        row = self.conn.execute(
+            "SELECT * FROM events WHERE event_id = ?",
+            (event_id,),
+        ).fetchone()
+        return self._row_to_event(row) if row is not None else None
+
+    def get_event_by_position(self, position: int) -> Event | None:
+        row = self.conn.execute(
+            "SELECT * FROM events WHERE position = ?",
+            (position,),
+        ).fetchone()
+        return self._row_to_event(row) if row is not None else None
+
+    def read_range(self, first: int, last: int) -> list[Event]:
+        """Read surviving events with first <= position <= last in position order."""
+        if last < first:
+            return []
+        rows = self.conn.execute(
+            """
+            SELECT * FROM events
+            WHERE position >= ? AND position <= ?
+            ORDER BY position ASC
+            """,
+            (first, last),
+        ).fetchall()
+        return [self._row_to_event(r) for r in rows]
+
+    def last_before(self, node_id: int, cut: int, *, min_position: int = 1) -> int | None:
+        """Return the latest surviving event position for node_id with min_position <= pos <= cut."""
+        row = self.conn.execute(
+            """
+            SELECT position FROM incidence
+            WHERE node_id = ? AND position <= ? AND position >= ?
+            ORDER BY position DESC
+            LIMIT 1
+            """,
+            (node_id, cut, min_position),
+        ).fetchone()
+        return int(row["position"]) if row is not None else None
+
+    def recent_neighbors(self, node_id: int, cut: int, k: int) -> list[NeighborEntry]:
+        """Return top-k newest surviving temporal neighbors for node_id up to cut."""
+        if k <= 0:
+            return []
+        rows = self.conn.execute(
+            """
+            SELECT e.position, e.event_id, e.timestamp, e.source, e.destination, e.feature_blob
+            FROM incidence i
+            JOIN events e ON i.position = e.position
+            WHERE i.node_id = ? AND i.position <= ?
+            ORDER BY i.position DESC
+            LIMIT ?
+            """,
+            (node_id, cut, k),
+        ).fetchall()
+        out: list[NeighborEntry] = []
+        for r in rows:
+            src = int(r["source"])
+            dst = int(r["destination"])
+            nbr = dst if src == node_id else src
+            feat = np.frombuffer(bytes(r["feature_blob"]), dtype=np.float32)
+            out.append(
+                NeighborEntry(
+                    position=int(r["position"]),
+                    event_id=str(r["event_id"]),
+                    timestamp=float(r["timestamp"]),
+                    neighbor_id=nbr,
+                    features=np.array(feat, dtype=np.float32, copy=True),
+                )
+            )
+        return out
+
+    def all_recent_neighbors(self, num_nodes: int, cut: int, k: int) -> dict[int, list[NeighborEntry]]:
+        return {n: self.recent_neighbors(n, cut, k) for n in range(num_nodes)}
+
+    # ------------------------------------------------------------------
+    # Dense rolling journal operations (LateGraph-style baseline)
+    # ------------------------------------------------------------------
+
+    def upsert_journal_entry(
+        self,
+        event: Event,
+        pre_src: NodeState,
+        pre_dst: NodeState,
+        post_src: NodeState,
+        post_dst: NodeState,
+        epoch: int,
+        *,
+        index_enabled: bool = True,
+    ) -> int:
+        b_pre_src = encode_node_state(pre_src)
+        b_pre_dst = encode_node_state(pre_dst)
+        b_post_src = encode_node_state(post_src)
+        b_post_dst = encode_node_state(post_dst)
+        blen = (
+            JOURNAL_ROW_FIXED_BYTES
+            + len(event.event_id.encode("utf-8"))
+            + len(b_pre_src)
+            + len(b_pre_dst)
+            + len(b_post_src)
+            + len(b_post_dst)
+        )
+        self.conn.execute(
+            """
+            INSERT OR REPLACE INTO journal_entries
+                (position, event_id, source, destination, pre_src, pre_dst, post_src, post_dst, epoch, byte_length)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event.position,
+                event.event_id,
+                event.source,
+                event.destination,
+                b_pre_src,
+                b_pre_dst,
+                b_post_src,
+                b_post_dst,
+                epoch,
+                blen,
+            ),
+        )
+        if index_enabled:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO journal_index (node_id, position) VALUES (?, ?)",
+                (event.source, event.position),
+            )
+            self.conn.execute(
+                "INSERT OR REPLACE INTO journal_index (node_id, position) VALUES (?, ?)",
+                (event.destination, event.position),
+            )
+        return blen
+
+    def delete_journal_positions(self, positions: list[int]) -> None:
+        for pos in positions:
+            self.conn.execute("DELETE FROM journal_entries WHERE position = ?", (pos,))
+            self.conn.execute("DELETE FROM journal_index WHERE position = ?", (pos,))
+
+    def get_journal_entry(self, position: int, memory_dim: int) -> JournalRecord | None:
+        row = self.conn.execute(
+            "SELECT * FROM journal_entries WHERE position = ?",
+            (position,),
+        ).fetchone()
+        if row is None:
+            return None
+        return JournalRecord(
+            position=int(row["position"]),
+            event_id=str(row["event_id"]),
+            source=int(row["source"]),
+            destination=int(row["destination"]),
+            pre_src=decode_node_state(bytes(row["pre_src"]), memory_dim),
+            pre_dst=decode_node_state(bytes(row["pre_dst"]), memory_dim),
+            post_src=decode_node_state(bytes(row["post_src"]), memory_dim),
+            post_dst=decode_node_state(bytes(row["post_dst"]), memory_dim),
+            epoch=int(row["epoch"]),
+        )
+
+    def read_journal_range(self, first: int, last: int, memory_dim: int) -> dict[int, JournalRecord]:
+        if last < first:
+            return {}
+        rows = self.conn.execute(
+            """
+            SELECT * FROM journal_entries
+            WHERE position >= ? AND position <= ?
+            ORDER BY position ASC
+            """,
+            (first, last),
+        ).fetchall()
+        out: dict[int, JournalRecord] = {}
+        for row in rows:
+            pos = int(row["position"])
+            out[pos] = JournalRecord(
+                position=pos,
+                event_id=str(row["event_id"]),
+                source=int(row["source"]),
+                destination=int(row["destination"]),
+                pre_src=decode_node_state(bytes(row["pre_src"]), memory_dim),
+                pre_dst=decode_node_state(bytes(row["pre_dst"]), memory_dim),
+                post_src=decode_node_state(bytes(row["post_src"]), memory_dim),
+                post_dst=decode_node_state(bytes(row["post_dst"]), memory_dim),
+                epoch=int(row["epoch"]),
+            )
+        return out
+
+    def get_journal_min_pos(self) -> int | None:
+        row = self.conn.execute("SELECT MIN(position) AS m FROM journal_entries").fetchone()
+        if row is None or row["m"] is None:
+            return None
+        return int(row["m"])
+
+    def evict_oldest_journal_entry(self) -> int | None:
+        row = self.conn.execute(
+            "SELECT position FROM journal_entries ORDER BY position ASC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            return None
+        pos = int(row["position"])
+        self.delete_journal_positions([pos])
+        return pos
+
+    def prune_journal_below(self, min_pos: int) -> int:
+        cur = self.conn.execute("DELETE FROM journal_entries WHERE position < ?", (min_pos,))
+        self.conn.execute("DELETE FROM journal_index WHERE position < ?", (min_pos,))
+        return cur.rowcount
+
+    # ------------------------------------------------------------------
+    # Receipts
+    # ------------------------------------------------------------------
+
+    def get_receipt(self, request_id: str) -> tuple[Receipt, str, int] | None:
+        """Return (Receipt, target_fingerprint, expires_at_epoch) or None."""
+        row = self.conn.execute(
+            "SELECT * FROM deletion_receipts WHERE request_id = ?",
+            (request_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        receipt = Receipt(
+            request_id=str(row["request_id"]),
+            status=str(row["status"]),
+            event_ids=json.loads(row["target_event_ids_json"]),
+            positions=json.loads(row["target_positions_json"]),
+            epoch=int(row["epoch"]),
+            head=int(row["head_position"]),
+            fallback_reason=str(row["fallback_reason"]) if row["fallback_reason"] is not None else None,
+        )
+        return receipt, str(row["target_fingerprint"]), int(row["expires_at_epoch"])
+
+    def write_receipt(self, receipt: Receipt, *, current_epoch: int, retry_ttl_epochs: int) -> int:
+        fp = fingerprint_targets(receipt.event_ids)
+        pos_json = json.dumps(receipt.positions, separators=(",", ":"))
+        eids_json = json.dumps(receipt.event_ids, separators=(",", ":"))
+        blen = receipt_logical_bytes(
+            receipt.request_id, fp, pos_json, eids_json, receipt.status, receipt.fallback_reason
+        )
+        expires = current_epoch + retry_ttl_epochs
+        self.conn.execute(
+            """
+            INSERT OR REPLACE INTO deletion_receipts
+                (request_id, target_fingerprint, target_positions_json, target_event_ids_json,
+                 status, epoch, head_position, fallback_reason, created_at_epoch, expires_at_epoch, byte_length)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                receipt.request_id,
+                fp,
+                pos_json,
+                eids_json,
+                receipt.status,
+                receipt.epoch,
+                receipt.head,
+                receipt.fallback_reason,
+                current_epoch,
+                expires,
+                blen,
+            ),
+        )
+        return blen
+
+    def prune_expired_receipts(self, current_epoch: int) -> int:
+        cur = self.conn.execute(
+            "DELETE FROM deletion_receipts WHERE expires_at_epoch < ?",
+            (current_epoch,),
+        )
+        return cur.rowcount
+
+    # ------------------------------------------------------------------
+    # Budget enforcement & measurement
+    # ------------------------------------------------------------------
+
+    def physical_file_sizes(self) -> tuple[int, int, int]:
+        db_b = self.db_path.stat().st_size if self.db_path.exists() else 0
+        wal_path = Path(str(self.db_path) + "-wal")
+        shm_path = Path(str(self.db_path) + "-shm")
+        wal_b = wal_path.stat().st_size if wal_path.exists() else 0
+        shm_b = shm_path.stat().st_size if shm_path.exists() else 0
+        return db_b, wal_b, shm_b
+
+    def measure_budget(self, budget_b: int | None = None) -> BudgetBreakdown:
+        if budget_b is None:
+            budget_b = self.get_service_state().budget_b
+
+        frag_row = self.conn.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM fragments"
+        ).fetchone()
+        man_row = self.conn.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM manifests WHERE valid = 1"
+        ).fetchone()
+        rec_row = self.conn.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM deletion_receipts"
+        ).fetchone()
+        j_row = self.conn.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM journal_entries"
+        ).fetchone()
+        ji_row = self.conn.execute("SELECT COUNT(*) AS c FROM journal_index").fetchone()
+        ev_row = self.conn.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(feature_blob) + LENGTH(event_id) + 40), 0) AS s FROM events"
+        ).fetchone()
+        inc_row = self.conn.execute("SELECT COUNT(*) AS c FROM incidence").fetchone()
+
+        unique_frag_b = int(frag_row["s"])
+        manifest_b = int(man_row["s"])
+        receipt_b = int(rec_row["s"])
+        journal_b = int(j_row["s"])
+        journal_idx_b = int(ji_row["c"]) * JOURNAL_INDEX_ENTRY_BYTES
+        common_ev_b = int(ev_row["s"])
+        common_inc_b = int(inc_row["c"]) * 24
+
+        total_repair = (
+            SERVICE_STATE_FIXED_BYTES
+            + unique_frag_b
+            + manifest_b
+            + receipt_b
+            + journal_b
+            + journal_idx_b
+        )
+        db_b, wal_b, shm_b = self.physical_file_sizes()
+        return BudgetBreakdown(
+            budget_b=budget_b,
+            total_repair_bytes=total_repair,
+            unique_fragment_bytes=unique_frag_b,
+            manifest_bytes=manifest_b,
+            service_state_bytes=SERVICE_STATE_FIXED_BYTES,
+            receipt_bytes=receipt_b,
+            journal_bytes=journal_b,
+            journal_index_bytes=journal_idx_b,
+            common_event_bytes=common_ev_b,
+            common_incidence_bytes=common_inc_b,
+            num_unique_fragments=int(frag_row["c"]),
+            num_manifests=int(man_row["c"]),
+            num_journal_entries=int(j_row["c"]),
+            num_receipts=int(rec_row["c"]),
+            db_file_bytes=db_b,
+            wal_file_bytes=wal_b,
+            shm_file_bytes=shm_b,
+        )
+
+    def _select_checkpoint_to_evict(
+        self,
+        *,
+        anchor_manifest_id: int,
+        anchor_cut: int,
+        head_position: int,
+        protect_head_id: int | None,
+        eviction_strategy: str,
+    ) -> int | None:
+        """Select one optional intermediate checkpoint manifest_id to evict."""
+        rows = self.conn.execute(
+            """
+            SELECT manifest_id, cut, byte_length
+            FROM manifests
+            WHERE kind = 'checkpoint' AND manifest_id != ? AND (? IS NULL OR manifest_id != ?)
+            ORDER BY cut ASC, epoch ASC
+            """,
+            (anchor_manifest_id, protect_head_id, protect_head_id),
+        ).fetchall()
+        if not rows:
+            return None
+        if eviction_strategy != "value":
+            return int(rows[0]["manifest_id"])
+
+        # Value-aware eviction: evict the checkpoint saving the LEAST expected replay work per freed byte.
+        # For checkpoint at cut c_i between prev_cut and next_cut:
+        #   expected_extra_replay ~ (c_i - prev_cut) * (next_cut - c_i)
+        #   freed_bytes = manifest row bytes + sum(byte_length of fragments referenced ONLY by this manifest)
+        best_mid: int | None = None
+        best_score = float("inf")
+        cuts = [int(r["cut"]) for r in rows]
+        for idx, r in enumerate(rows):
+            mid = int(r["manifest_id"])
+            cut = cuts[idx]
+            prev_cut = anchor_cut if idx == 0 else cuts[idx - 1]
+            next_cut = head_position if idx == len(rows) - 1 else cuts[idx + 1]
+            work_saved = float(max(1, cut - prev_cut) * max(1, next_cut - cut))
+
+            uniq_row = self.conn.execute(
+                """
+                SELECT COALESCE(SUM(f.byte_length), 0) AS s
+                FROM manifest_fragments mf
+                JOIN fragments f ON mf.fragment_id = f.fragment_id
+                WHERE mf.manifest_id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM manifest_fragments other
+                      WHERE other.fragment_id = mf.fragment_id AND other.manifest_id != ?
+                  )
+                """,
+                (mid, mid),
+            ).fetchone()
+            freed_bytes = max(1.0, float(int(r["byte_length"]) + int(uniq_row["s"])))
+            score = work_saved / freed_bytes
+            if score < best_score:
+                best_score = score
+                best_mid = mid
+        return best_mid
+
+    def enforce_budget(
+        self,
+        *,
+        budget_b: int,
+        anchor_manifest_id: int,
+        protect_head_id: int | None,
+        current_epoch: int,
+        eviction_strategy: str = "fifo",
+    ) -> tuple[bool, int]:
+        """Evict optional artifacts within an open transaction to stay <= budget_b.
+
+        Order:
+          1. Garbage-collect orphan fragments.
+          2. Prune expired receipts.
+          3. Evict optional intermediate 'checkpoint' manifests ('fifo' oldest or 'value' min work/byte).
+          4. Evict oldest dense journal entries (advancing journal_min_cut).
+          5. If still over budget, caller decides whether to drop optional head manifest.
+
+        Returns (within_budget, evicted_count).
+        """
+        evicted = 0
+        self.gc_orphan_fragments()
+        evicted += self.prune_expired_receipts(current_epoch)
+
+        if self.measure_budget(budget_b).total_repair_bytes <= budget_b:
+            return True, evicted
+
+        st_row = self.conn.execute(
+            "SELECT anchor_cut, head_position FROM service_state WHERE id = 1"
+        ).fetchone()
+        anchor_cut = int(st_row["anchor_cut"]) if st_row else 0
+        head_pos = int(st_row["head_position"]) if st_row else 0
+
+        # Evict optional intermediate checkpoint manifests
+        while self.measure_budget(budget_b).total_repair_bytes > budget_b:
+            victim_mid = self._select_checkpoint_to_evict(
+                anchor_manifest_id=anchor_manifest_id,
+                anchor_cut=anchor_cut,
+                head_position=head_pos,
+                protect_head_id=protect_head_id,
+                eviction_strategy=eviction_strategy,
+            )
+            if victim_mid is None:
+                break
+            self.conn.execute("DELETE FROM manifests WHERE manifest_id = ?", (victim_mid,))
+            self.gc_orphan_fragments()
+            evicted += 1
+
+        # Evict oldest rolling journal entries (LateGraph-style policy)
+        while self.measure_budget(budget_b).total_repair_bytes > budget_b:
+            pos = self.evict_oldest_journal_entry()
+            if pos is None:
+                break
+            evicted += 1
+
+        # Sync journal_min_cut
+        jmin = self.get_journal_min_pos()
+        self.conn.execute("UPDATE service_state SET journal_min_cut = ? WHERE id = 1", (jmin,))
+
+        return self.measure_budget(budget_b).total_repair_bytes <= budget_b, evicted
+
+    def initialize_store(
+        self,
+        *,
+        config: ServiceConfig,
+        prefix_events: list[Event],
+        anchor_memories: np.ndarray,
+        anchor_timestamps: np.ndarray,
+        model_weights_bytes: bytes = b"",
+        model_config_dict: dict | None = None,
+    ) -> BudgetBreakdown:
+        """Initialize schema, prefix events, anchor manifest at cut=0, and verify budget B."""
+        if self.is_initialized():
+            raise ErasureError("Store is already initialized")
+        self.begin()
+        try:
+            if model_weights_bytes or model_config_dict:
+                self.store_model_blob(config.model_id, model_weights_bytes, model_config_dict or {})
+
+            # Store pre-deployment prefix events (position <= 0) for top-k neighbor backfill.
+            for ev in prefix_events:
+                if ev.position > 0:
+                    raise ValueError(
+                        f"Prefix event must have position <= 0, got {ev.position} for {ev.event_id}"
+                    )
+                self.insert_event(ev)
+
+            # Write clean anchor at cut=0, epoch=0
+            anchor_mid, _, _, _, _ = self.write_snapshot_manifest(
+                cut=0,
+                epoch=0,
+                kind="anchor",
+                memories=anchor_memories,
+                timestamps=anchor_timestamps,
+                config=config,
+            )
+            # Initially head manifest == anchor manifest (or separate head manifest referencing same fragments!)
+            head_reuse = self.get_manifest_fragment_map(anchor_mid)
+            head_mid, _, _, _, _ = self.write_snapshot_manifest(
+                cut=0,
+                epoch=0,
+                kind="head",
+                memories=anchor_memories,
+                timestamps=anchor_timestamps,
+                config=config,
+                reuse_fragment_map=head_reuse,
+            )
+
+            self.conn.execute(
+                """
+                INSERT INTO service_state (
+                    id, active_epoch, head_position, next_position,
+                    last_timestamp, last_event_id,
+                    anchor_cut, anchor_manifest_id, head_manifest_id,
+                    model_id, config_hash, policy, horizon_h, budget_b,
+                    shard_size, num_nodes, memory_dim, codec_version,
+                    replay_on_restart, retry_ttl_epochs, journal_min_cut
+                ) VALUES (1, 0, 0, 1, NULL, NULL, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)
+                """,
+                (
+                    anchor_mid,
+                    head_mid,
+                    config.model_id,
+                    config.config_hash(),
+                    config.policy,
+                    config.horizon_h,
+                    config.budget_b,
+                    config.shard_size,
+                    config.num_nodes,
+                    config.memory_dim,
+                    config.codec_version,
+                    config.retry_ttl_epochs,
+                ),
+            )
+
+            breakdown = self.measure_budget(config.budget_b)
+            if breakdown.total_repair_bytes > config.budget_b:
+                # Drop optional head manifest; keep required anchor + service_state only.
+                self.conn.execute(
+                    "UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1"
+                )
+                self.delete_manifest(head_mid)
+                self.gc_orphan_fragments()
+                breakdown = self.measure_budget(config.budget_b)
+                if breakdown.total_repair_bytes > config.budget_b:
+                    raise BudgetInfeasibleError(
+                        f"Budget B={config.budget_b} cannot fit required anchor+metadata "
+                        f"({breakdown.total_repair_bytes} bytes needed)"
+                    )
+
+            self.commit()
+            return breakdown
+        except Exception:
+            self.rollback()
+            raise
+
+
+# Re-export helper for tests
+from erasure.types import ErasureError  # noqa: E402

@@ -1,0 +1,62 @@
+{
+  "env": {
+    "python": "3.12.12",
+    "platform": "macOS-27.3.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "torch_num_threads": 1,
+    "cpu_count": 10
+  },
+  "dataset": "wikipedia",
+  "is_synthetic": false,
+  "source_description": "local CSV data/wikipedia.csv (first 600 events)",
+  "excluded_self_loops": 0,
+  "train_summary": {
+    "model_id": "tgn-wikipedia-m16-f8-s17",
+    "train_events": 210,
+    "val_events": 90,
+    "final_train_loss": 0.9263166766791117,
+    "val_ap": 0.8685551710819877
+  },
+  "config": {
+    "dataset": "wikipedia",
+    "data_dir": "data",
+    "model_seed": 17,
+    "workload_seed": 303,
+    "max_events": 600,
+    "feature_dim": 8,
+    "memory_dim": 16,
+    "train_epochs": 2,
+    "horizon_h": 120,
+    "shard_size": 8,
+    "checkpoint_interval": 30,
+    "value_candidate_interval": 15,
+    "top_k": 5,
+    "work_limit": 5000,
+    "num_requests": 40,
+    "policies": [
+      "periodic_replay",
+      "sparse_replay",
+      "dense_journal",
+      "sparse_selective",
+      "sparse_selective_value"
+    ],
+    "verify_oracle": true,
+    "output": "run/real_wikipedia.jsonl",
+    "budget_multipliers": {
+      "tight": 1.25,
+      "medium": 2.5,
+      "generous": 6.0
+    }
+  },
+  "minimum_required_budget_b": 17584,
+  "resolved_budgets": {
+    "tight": 21980,
+    "medium": 43960,
+    "generous": 105504
+  },
+  "infeasible_configs": [],
+  "total_rows": 600,
+  "total_mismatches": 0
+}

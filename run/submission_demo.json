@@ -1,0 +1,57 @@
+{
+  "target_event": "ev-0001-AB",
+  "policy": "sparse_selective",
+  "scores_before_delete": {
+    "A-B": 0.257021,
+    "C-D": 0.349593,
+    "X-Y": 0.380708
+  },
+  "oracle_without_AB": {
+    "A-B": 0.435664,
+    "C-D": 0.409247,
+    "X-Y": 0.380708
+  },
+  "unsafe_control": {
+    "live_receipt": {
+      "request_id": "demo-unsafe-1",
+      "status": "deleted",
+      "event_ids": [
+        "ev-0001-AB"
+      ],
+      "epoch": 1,
+      "head": 4,
+      "fallback_reason": "unsafe_live_no_checkpoint_update"
+    },
+    "live_exact_match_oracle": true,
+    "after_restart_exact_match_oracle": false,
+    "after_restart_memory_mismatches": 4,
+    "after_restart_score_AB": 0.192399,
+    "after_restart_score_CD": 0.349593,
+    "after_restart_score_XY": 0.380708,
+    "resurrected": true
+  },
+  "transactional_recovery": {
+    "killed_after_commit_before_reply": true,
+    "worker_returncode": -9,
+    "retry_returncode": 0,
+    "retry_receipt": {
+      "request_id": "demo-delete-1",
+      "status": "deleted",
+      "event_ids": [
+        "ev-0001-AB"
+      ],
+      "epoch": 1,
+      "head": 4
+    },
+    "recovery_epoch": 1,
+    "recovery_head": 4,
+    "after_restart_exact_match_oracle": true,
+    "after_restart_memory_mismatches": 0,
+    "after_restart_timestamp_mismatches": 0,
+    "after_restart_neighbor_mismatches": 0,
+    "after_restart_max_score_diff": 0.0,
+    "after_restart_score_AB": 0.435664,
+    "after_restart_score_CD": 0.409247,
+    "after_restart_score_XY": 0.380708
+  }
+}

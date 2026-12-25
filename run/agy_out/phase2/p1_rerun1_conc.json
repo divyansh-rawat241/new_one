@@ -1,0 +1,1861 @@
+{
+  "gil_caveat": "Python threads evaluate ordering correctness and retry avoidance, NOT parallel CPU speedup.",
+  "rows": [
+    {
+      "policy": "serialized",
+      "workers": 1,
+      "workload": "unrelated",
+      "n_preds": 10,
+      "p50_ms": 0.043124502553837374,
+      "p95_ms": 0.07553329669462978,
+      "p95_ci": [
+        0.0484062727264245,
+        0.09270799637306482
+      ],
+      "p99_ms": 0.08927305643737782,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 1,
+      "workload": "unrelated",
+      "n_preds": 10,
+      "p50_ms": 0.976729003014043,
+      "p95_ms": 1.113325302139856,
+      "p95_ci": [
+        0.9984309534047497,
+        1.1338750045979396
+      ],
+      "p99_ms": 1.1297650641063228,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0035420016502030194,
+      "max_reader_wait_ms": 0.0011250012903474271,
+      "max_hold_ms": 0.006624999514315277,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 1,
+      "workload": "unrelated",
+      "n_preds": 10,
+      "p50_ms": 0.9539580023556482,
+      "p95_ms": 0.9991829974751454,
+      "p95_ci": [
+        0.955958996200934,
+        1.0034579972852953
+      ],
+      "p99_ms": 1.0026029973232653,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 10,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0008330025593750179,
+      "max_hold_ms": 0.01237499964190647,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 1,
+      "workload": "unrelated",
+      "n_preds": 10,
+      "p50_ms": 0.942541995755164,
+      "p95_ms": 1.1259626513492549,
+      "p95_ci": [
+        0.9965203476895111,
+        1.1552500000107102
+      ],
+      "p99_ms": 1.1493925302784191,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0013749959180131555,
+      "max_reader_wait_ms": 0.0007919952622614801,
+      "max_hold_ms": 0.005583999154623598,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 2,
+      "workload": "unrelated",
+      "n_preds": 20,
+      "p50_ms": 0.038833499274915084,
+      "p95_ms": 0.05663924785039853,
+      "p95_ci": [
+        0.04443190337042324,
+        0.05770799907622859
+      ],
+      "p99_ms": 0.05749424883106258,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 2,
+      "workload": "unrelated",
+      "n_preds": 20,
+      "p50_ms": 1.0660629995982163,
+      "p95_ms": 1.1770753000746481,
+      "p95_ci": [
+        1.0948083490802674,
+        1.2204580052639358
+      ],
+      "p99_ms": 1.2117814642260782,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.001167005393654108,
+      "max_hold_ms": 0.003917004505638033,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 2,
+      "workload": "unrelated",
+      "n_preds": 20,
+      "p50_ms": 1.0120209990418516,
+      "p95_ms": 1.2723628009553067,
+      "p95_ci": [
+        1.0863041468837764,
+        1.3805830021738075
+      ],
+      "p99_ms": 1.358938961930107,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 20,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0012920063454657793,
+      "max_reader_wait_ms": 0.018083002942148596,
+      "max_hold_ms": 0.012832999345846474,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 2,
+      "workload": "unrelated",
+      "n_preds": 20,
+      "p50_ms": 0.9805620029510465,
+      "p95_ms": 1.0421413480798947,
+      "p95_ci": [
+        0.9958600989193656,
+        1.1406250050640665
+      ],
+      "p99_ms": 1.120928273667232,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.0024170003598555923,
+      "max_hold_ms": 0.01266699837287888,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 4,
+      "workload": "unrelated",
+      "n_preds": 40,
+      "p50_ms": 0.030875002266839147,
+      "p95_ms": 0.0449854000180494,
+      "p95_ci": [
+        0.039699646913504694,
+        0.05220800085226074
+      ],
+      "p99_ms": 0.05020925265853293,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 4,
+      "workload": "unrelated",
+      "n_preds": 40,
+      "p50_ms": 1.159895498858532,
+      "p95_ms": 1.4769957997486924,
+      "p95_ci": [
+        1.2599336507264522,
+        1.6262080025626346
+      ],
+      "p99_ms": 1.5948453734745272,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0017089987522922456,
+      "max_reader_wait_ms": 0.0010000003385357559,
+      "max_hold_ms": 0.004665998858399689,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 4,
+      "workload": "unrelated",
+      "n_preds": 40,
+      "p50_ms": 1.1105420016974676,
+      "p95_ms": 1.3285187505971408,
+      "p95_ci": [
+        1.2553749984363094,
+        1.3676669987034984
+      ],
+      "p99_ms": 1.354390621127095,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 40,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010419971658848226,
+      "max_reader_wait_ms": 0.001124994014389813,
+      "max_hold_ms": 0.014208002539817244,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 4,
+      "workload": "unrelated",
+      "n_preds": 40,
+      "p50_ms": 1.0910209966823459,
+      "p95_ms": 1.3382729062868746,
+      "p95_ci": [
+        1.1923514470254304,
+        1.4308330064523034
+      ],
+      "p99_ms": 1.413429254462244,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.0008749993867240846,
+      "max_hold_ms": 0.0043339969124644995,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 8,
+      "workload": "unrelated",
+      "n_preds": 80,
+      "p50_ms": 0.03297950024716556,
+      "p95_ms": 0.08719855104573071,
+      "p95_ci": [
+        0.0697889521688921,
+        0.12587499804794788
+      ],
+      "p99_ms": 0.1271349984745029,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 8,
+      "workload": "unrelated",
+      "n_preds": 80,
+      "p50_ms": 1.3938540032540914,
+      "p95_ms": 1.7344042047625408,
+      "p95_ci": [
+        1.5777771004650276,
+        1.784749998478219
+      ],
+      "p99_ms": 1.7904199988697653,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011669981176964939,
+      "max_reader_wait_ms": 0.0010829971870407462,
+      "max_hold_ms": 0.005292000423651189,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 8,
+      "workload": "unrelated",
+      "n_preds": 80,
+      "p50_ms": 1.2275629997020587,
+      "p95_ms": 1.6125124999234683,
+      "p95_ci": [
+        1.4676725957542656,
+        1.743708002322819
+      ],
+      "p99_ms": 1.7439180023939116,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 80,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0013749959180131555,
+      "max_reader_wait_ms": 0.005792004230897874,
+      "max_hold_ms": 0.013250006304588169,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 8,
+      "workload": "unrelated",
+      "n_preds": 80,
+      "p50_ms": 1.2402920001477469,
+      "p95_ms": 1.4849277496978175,
+      "p95_ci": [
+        1.4010526267338719,
+        1.533084003312979
+      ],
+      "p99_ms": 1.5453776136564552,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011669981176964939,
+      "max_reader_wait_ms": 0.0009590003173798323,
+      "max_hold_ms": 0.0036670026020146906,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 1,
+      "workload": "affected",
+      "n_preds": 10,
+      "p50_ms": 0.04052099757245742,
+      "p95_ms": 0.0485624979774002,
+      "p95_ci": [
+        0.04264831331965979,
+        0.049124995712190866
+      ],
+      "p99_ms": 0.04901249616523273,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 1,
+      "workload": "affected",
+      "n_preds": 10,
+      "p50_ms": 1.0260829985782038,
+      "p95_ms": 1.118540100651444,
+      "p95_ci": [
+        1.038025009465855,
+        1.1464589988463558
+      ],
+      "p99_ms": 1.1408752192073734,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0008749993867240846,
+      "max_hold_ms": 0.004415996954776347,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 1,
+      "workload": "affected",
+      "n_preds": 10,
+      "p50_ms": 0.9994995016313624,
+      "p95_ms": 1.0675225508748554,
+      "p95_ci": [
+        1.0099160062964074,
+        1.0979159997077659
+      ],
+      "p99_ms": 1.0918373099411838,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 10,
+        "neighborhood": 10,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0009590003173798323,
+      "max_reader_wait_ms": 0.0007919952622614801,
+      "max_hold_ms": 0.007458998879883438,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 1,
+      "workload": "affected",
+      "n_preds": 10,
+      "p50_ms": 0.9589159999450203,
+      "p95_ms": 1.052120352323982,
+      "p95_ci": [
+        0.9792747001483804,
+        1.0689580012694933
+      ],
+      "p99_ms": 1.065590471480391,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 10,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010420044418424368,
+      "max_reader_wait_ms": 0.000790998456068337,
+      "max_hold_ms": 0.003792003553826362,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 2,
+      "workload": "affected",
+      "n_preds": 20,
+      "p50_ms": 0.037708501622546464,
+      "p95_ms": 0.0498125002195593,
+      "p95_ci": [
+        0.04520899528870359,
+        0.05099999543745071
+      ],
+      "p99_ms": 0.050762496393872425,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 2,
+      "workload": "affected",
+      "n_preds": 20,
+      "p50_ms": 1.0727709995990153,
+      "p95_ms": 1.297828554379521,
+      "p95_ci": [
+        1.168250004411675,
+        1.308042003074661
+      ],
+      "p99_ms": 1.305999313335633,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.02083300205413252,
+      "max_reader_wait_ms": 0.000957996235229075,
+      "max_hold_ms": 0.0038330035749822855,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 2,
+      "workload": "affected",
+      "n_preds": 20,
+      "p50_ms": 1.0473959991941229,
+      "p95_ms": 1.140868452785071,
+      "p95_ci": [
+        1.1005147775540536,
+        1.1415420012781397
+      ],
+      "p99_ms": 1.141407291579526,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 20,
+        "neighborhood": 20,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0009590003173798323,
+      "max_reader_wait_ms": 0.0010000003385357559,
+      "max_hold_ms": 0.008290997357107699,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 2,
+      "workload": "affected",
+      "n_preds": 20,
+      "p50_ms": 0.9909164946293458,
+      "p95_ms": 1.0660375006409595,
+      "p95_ci": [
+        1.0375288504292257,
+        1.076250002370216
+      ],
+      "p99_ms": 1.0742075020243647,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 20,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010410003596916795,
+      "max_reader_wait_ms": 0.0008749993867240846,
+      "max_hold_ms": 0.004875000740867108,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 4,
+      "workload": "affected",
+      "n_preds": 40,
+      "p50_ms": 0.03331300104036927,
+      "p95_ms": 0.04554729966912415,
+      "p95_ci": [
+        0.03979714931119815,
+        0.06554099672939628
+      ],
+      "p99_ms": 0.062421387265203514,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 4,
+      "workload": "affected",
+      "n_preds": 40,
+      "p50_ms": 1.1891035028384067,
+      "p95_ms": 1.3420827002846636,
+      "p95_ci": [
+        1.2708766817013384,
+        1.4132500000414439
+      ],
+      "p99_ms": 1.3885824994940776,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.0017499987734481692,
+      "max_hold_ms": 0.0182919975486584,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 4,
+      "workload": "affected",
+      "n_preds": 40,
+      "p50_ms": 1.180770999781089,
+      "p95_ms": 1.298398549261037,
+      "p95_ci": [
+        1.2827941001887666,
+        1.354332998744212
+      ],
+      "p99_ms": 1.3533743785956176,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 40,
+        "neighborhood": 40,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0010419971658848226,
+      "max_hold_ms": 0.009750001481734216,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 4,
+      "workload": "affected",
+      "n_preds": 40,
+      "p50_ms": 1.0458545039000455,
+      "p95_ms": 1.1996151999483118,
+      "p95_ci": [
+        1.1255625024205074,
+        1.3027080058236606
+      ],
+      "p99_ms": 1.2729217531887116,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 40,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010419971658848226,
+      "max_reader_wait_ms": 0.0009169962140731514,
+      "max_hold_ms": 0.004749999789055437,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 8,
+      "workload": "affected",
+      "n_preds": 80,
+      "p50_ms": 0.027603997295955196,
+      "p95_ms": 0.04335900266596582,
+      "p95_ci": [
+        0.04071280054631643,
+        0.04887500108452514
+      ],
+      "p99_ms": 0.05055500165326516,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 8,
+      "workload": "affected",
+      "n_preds": 80,
+      "p50_ms": 1.3578124962805305,
+      "p95_ms": 1.6124860507261474,
+      "p95_ci": [
+        1.5649894828402466,
+        1.7019579972838983
+      ],
+      "p99_ms": 1.7101656387239925,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010830044629983604,
+      "max_reader_wait_ms": 0.0008329952834174037,
+      "max_hold_ms": 0.00441699376096949,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 8,
+      "workload": "affected",
+      "n_preds": 80,
+      "p50_ms": 1.408936997904675,
+      "p95_ms": 1.6656479521770962,
+      "p95_ci": [
+        1.5860527528275268,
+        1.7993750007008202
+      ],
+      "p99_ms": 1.801816250954289,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 80,
+        "neighborhood": 80,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0012919990695081651,
+      "max_reader_wait_ms": 0.0017499987734481692,
+      "max_hold_ms": 0.015000005078036338,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 8,
+      "workload": "affected",
+      "n_preds": 80,
+      "p50_ms": 1.2259374998393469,
+      "p95_ms": 1.4450318980379961,
+      "p95_ci": [
+        1.388500000757631,
+        1.504792002378963
+      ],
+      "p99_ms": 1.5239981811464525,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 80,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0012500022421590984,
+      "max_reader_wait_ms": 0.0011250012903474271,
+      "max_hold_ms": 0.003957997250836343,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 1,
+      "workload": "alternating",
+      "n_preds": 10,
+      "p50_ms": 0.03897900023730472,
+      "p95_ms": 0.05314984991855453,
+      "p95_ci": [
+        0.04285245086066424,
+        0.0563749999855645
+      ],
+      "p99_ms": 0.05572996997216251,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 1,
+      "workload": "alternating",
+      "n_preds": 10,
+      "p50_ms": 1.0112500021932647,
+      "p95_ms": 1.0706812514399644,
+      "p95_ci": [
+        1.0186876255647803,
+        1.0728749984991737
+      ],
+      "p99_ms": 1.0724362490873318,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.0010000003385357559,
+      "max_hold_ms": 0.004125002305954695,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 1,
+      "workload": "alternating",
+      "n_preds": 10,
+      "p50_ms": 0.9821670028031804,
+      "p95_ms": 1.0399830014648614,
+      "p95_ci": [
+        1.0123647025466198,
+        1.0413330019218847
+      ],
+      "p99_ms": 1.04106300183048,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 10,
+        "neighborhood": 10,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0008329952834174037,
+      "max_hold_ms": 0.007125003321561962,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 1,
+      "workload": "alternating",
+      "n_preds": 10,
+      "p50_ms": 0.9524999986751936,
+      "p95_ms": 1.0067750004964182,
+      "p95_ci": [
+        0.9848896974290255,
+        1.0069999989354983
+      ],
+      "p99_ms": 1.0069549992476823,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 10,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0007499984349124134,
+      "max_hold_ms": 0.0038340003811754286,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 2,
+      "workload": "alternating",
+      "n_preds": 20,
+      "p50_ms": 0.03818750337813981,
+      "p95_ms": 0.05253509552858304,
+      "p95_ci": [
+        0.045175295599619865,
+        0.053999996453057975
+      ],
+      "p99_ms": 0.05370701626816299,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 2,
+      "workload": "alternating",
+      "n_preds": 20,
+      "p50_ms": 1.058645997545682,
+      "p95_ms": 1.3501434004865587,
+      "p95_ci": [
+        1.1904767492524115,
+        1.375040999846533
+      ],
+      "p99_ms": 1.370061479974538,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011669981176964939,
+      "max_reader_wait_ms": 0.0009170034900307655,
+      "max_hold_ms": 0.004458997864276171,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 2,
+      "workload": "alternating",
+      "n_preds": 20,
+      "p50_ms": 1.0402084990346339,
+      "p95_ms": 1.1112416475953069,
+      "p95_ci": [
+        1.0778340001706965,
+        1.1158329944009893
+      ],
+      "p99_ms": 1.1149147250398528,
+      "retries_per_pred": 0.5,
+      "retry_avoided": 10,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 10,
+        "neighborhood": 10,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0008340066415257752,
+      "max_hold_ms": 0.010666997695807368,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 2,
+      "workload": "alternating",
+      "n_preds": 20,
+      "p50_ms": 1.0127704990736675,
+      "p95_ms": 1.293128851102665,
+      "p95_ci": [
+        1.14907114621019,
+        1.3225000002421439
+      ],
+      "p99_ms": 1.316625770414248,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 10,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.001500004145782441,
+      "max_reader_wait_ms": 0.0009590003173798323,
+      "max_hold_ms": 0.004875000740867108,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 4,
+      "workload": "alternating",
+      "n_preds": 40,
+      "p50_ms": 0.037395999243017286,
+      "p95_ms": 0.053693100562668405,
+      "p95_ci": [
+        0.04469372053790721,
+        0.058458994317334145
+      ],
+      "p99_ms": 0.05680110429238994,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 4,
+      "workload": "alternating",
+      "n_preds": 40,
+      "p50_ms": 1.1814794997917488,
+      "p95_ms": 1.3116125013766577,
+      "p95_ci": [
+        1.2665465055306413,
+        1.3524169989977963
+      ],
+      "p99_ms": 1.3465993686259026,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.0010000003385357559,
+      "max_hold_ms": 0.004417001036927104,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 4,
+      "workload": "alternating",
+      "n_preds": 40,
+      "p50_ms": 1.1695624998537824,
+      "p95_ms": 1.381443400532589,
+      "p95_ci": [
+        1.254002095447504,
+        1.485375003539957
+      ],
+      "p99_ms": 1.4669634922756813,
+      "retries_per_pred": 0.5,
+      "retry_avoided": 20,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 20,
+        "neighborhood": 20,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010829971870407462,
+      "max_reader_wait_ms": 0.000957996235229075,
+      "max_hold_ms": 0.015334000636357814,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 4,
+      "workload": "alternating",
+      "n_preds": 40,
+      "p50_ms": 1.1250204988755286,
+      "p95_ms": 1.3914184524765005,
+      "p95_ci": [
+        1.3358086493099108,
+        1.5301670064218342
+      ],
+      "p99_ms": 1.4850245031993836,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 20,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0011250012903474271,
+      "max_reader_wait_ms": 0.0010829971870407462,
+      "max_hold_ms": 0.0056249991757795215,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 8,
+      "workload": "alternating",
+      "n_preds": 80,
+      "p50_ms": 0.02891650001402013,
+      "p95_ms": 0.049995194422081106,
+      "p95_ci": [
+        0.04118685028515756,
+        0.05745800444856286
+      ],
+      "p99_ms": 0.0656129331036934,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "global_gen",
+      "workers": 8,
+      "workload": "alternating",
+      "n_preds": 80,
+      "p50_ms": 1.3879375001124572,
+      "p95_ms": 1.5917544962576358,
+      "p95_ci": [
+        1.5711375013779616,
+        1.6547080012969673
+      ],
+      "p99_ms": 1.6744393918634153,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010839939932338893,
+      "max_reader_wait_ms": 0.0010829971870407462,
+      "max_hold_ms": 0.0039590013329871,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "per_read",
+      "workers": 8,
+      "workload": "alternating",
+      "n_preds": 80,
+      "p50_ms": 1.3133540014678147,
+      "p95_ms": 1.591908299815259,
+      "p95_ci": [
+        1.5132499975152314,
+        1.6777089986135252
+      ],
+      "p99_ms": 1.6885063582594737,
+      "retries_per_pred": 0.5,
+      "retry_avoided": 40,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 40,
+        "neighborhood": 40,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.009041003067977726,
+      "max_hold_ms": 0.02379199577262625,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 8,
+      "workload": "alternating",
+      "n_preds": 80,
+      "p50_ms": 1.2046044976159465,
+      "p95_ms": 1.4148982023471035,
+      "p95_ci": [
+        1.3644999999087304,
+        1.446999995096121
+      ],
+      "p99_ms": 1.4735563856811487,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 40,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0010000003385357559,
+      "max_reader_wait_ms": 0.0007919952622614801,
+      "max_hold_ms": 0.006499998562503606,
+      "peak_pinned_bytes": 9864,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "policy": "serialized",
+      "workers": 1,
+      "workload": "no_deletion",
+      "n_preds": 10,
+      "p50_ms": 0.03985400326200761,
+      "p95_ms": 0.06435654977394732,
+      "p95_ci": [
+        0.042917003156617284,
+        0.06774999928893521
+      ],
+      "p99_ms": 0.06707130938593764,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "global_gen",
+      "workers": 1,
+      "workload": "no_deletion",
+      "n_preds": 10,
+      "p50_ms": 0.04495800021686591,
+      "p95_ms": 0.0595713445363799,
+      "p95_ci": [
+        0.04591700417222455,
+        0.06695899355690926
+      ],
+      "p99_ms": 0.06548146375280339,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.001124994014389813,
+      "max_hold_ms": 0.004458001058083028,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "per_read",
+      "workers": 1,
+      "workload": "no_deletion",
+      "n_preds": 10,
+      "p50_ms": 0.04760449883178808,
+      "p95_ms": 0.06520830065710467,
+      "p95_ci": [
+        0.04950245129293762,
+        0.07495799945900217
+      ],
+      "p99_ms": 0.07300805969862267,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0010830044629983604,
+      "max_hold_ms": 0.008542003342881799,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 1,
+      "workload": "no_deletion",
+      "n_preds": 10,
+      "p50_ms": 0.039458496758015826,
+      "p95_ms": 0.05356875190045683,
+      "p95_ci": [
+        0.04149297083131387,
+        0.060375001339707524
+      ],
+      "p99_ms": 0.05901375145185739,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0009580035111866891,
+      "max_hold_ms": 0.0038750004023313522,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "serialized",
+      "workers": 2,
+      "workload": "no_deletion",
+      "n_preds": 20,
+      "p50_ms": 0.04045800233143382,
+      "p95_ms": 0.05845835003128741,
+      "p95_ci": [
+        0.04229759761074092,
+        0.062417006120085716
+      ],
+      "p99_ms": 0.06162527490232605,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "global_gen",
+      "workers": 2,
+      "workload": "no_deletion",
+      "n_preds": 20,
+      "p50_ms": 0.039187503716675565,
+      "p95_ms": 0.051126797552569776,
+      "p95_ci": [
+        0.04386831034935313,
+        0.056708995543885976
+      ],
+      "p99_ms": 0.05559255594562273,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0011250012903474271,
+      "max_hold_ms": 0.004082998202648014,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "per_read",
+      "workers": 2,
+      "workload": "no_deletion",
+      "n_preds": 20,
+      "p50_ms": 0.04514550164458342,
+      "p95_ms": 0.056027703249128535,
+      "p95_ci": [
+        0.04848370919717127,
+        0.0597079997533001
+      ],
+      "p99_ms": 0.05897194045246578,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0009590003173798323,
+      "max_hold_ms": 0.008583003364037722,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 2,
+      "workload": "no_deletion",
+      "n_preds": 20,
+      "p50_ms": 0.04172850458417088,
+      "p95_ms": 0.052903846517438076,
+      "p95_ci": [
+        0.04584885695294361,
+        0.058999998145736754
+      ],
+      "p99_ms": 0.05778076782007701,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0012919990695081651,
+      "max_hold_ms": 0.003749999450519681,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "serialized",
+      "workers": 4,
+      "workload": "no_deletion",
+      "n_preds": 40,
+      "p50_ms": 0.03293749978183769,
+      "p95_ms": 0.044658650222118,
+      "p95_ci": [
+        0.04046635585837066,
+        0.049665999540593475
+      ],
+      "p99_ms": 0.04950376125634648,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "global_gen",
+      "workers": 4,
+      "workload": "no_deletion",
+      "n_preds": 40,
+      "p50_ms": 0.0352709976141341,
+      "p95_ms": 0.052079499801038764,
+      "p95_ci": [
+        0.047428875959667494,
+        0.05487499583978206
+      ],
+      "p99_ms": 0.05406262680480722,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0010840012691915035,
+      "max_hold_ms": 0.004665998858399689,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "per_read",
+      "workers": 4,
+      "workload": "no_deletion",
+      "n_preds": 40,
+      "p50_ms": 0.04450000051292591,
+      "p95_ms": 0.08747354986553538,
+      "p95_ci": [
+        0.05923878551584493,
+        0.20141700224485248
+      ],
+      "p99_ms": 0.16820187040138984,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0012079981388524175,
+      "max_hold_ms": 0.011167001503054053,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 4,
+      "workload": "no_deletion",
+      "n_preds": 40,
+      "p50_ms": 0.04189600076642819,
+      "p95_ms": 0.09630420427129137,
+      "p95_ci": [
+        0.053921448861729,
+        0.12045799667248502
+      ],
+      "p99_ms": 0.11236588907195254,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.001791995600797236,
+      "max_hold_ms": 0.004958004865329713,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "serialized",
+      "workers": 8,
+      "workload": "no_deletion",
+      "n_preds": 80,
+      "p50_ms": 0.026749999960884452,
+      "p95_ms": 0.04193365093669853,
+      "p95_ci": [
+        0.03658714813354891,
+        0.0536660008947365
+      ],
+      "p99_ms": 0.054926210650592076,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "global_gen",
+      "workers": 8,
+      "workload": "no_deletion",
+      "n_preds": 80,
+      "p50_ms": 0.03131299672531895,
+      "p95_ms": 0.05183269895496777,
+      "p95_ci": [
+        0.04608400195138529,
+        0.076457996328827
+      ],
+      "p99_ms": 0.0802382069377926,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0011250012903474271,
+      "max_hold_ms": 0.0056249991757795215,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "per_read",
+      "workers": 8,
+      "workload": "no_deletion",
+      "n_preds": 80,
+      "p50_ms": 0.03502149775158614,
+      "p95_ms": 0.05162740344530902,
+      "p95_ci": [
+        0.04918120509501023,
+        0.060291000409051776
+      ],
+      "p99_ms": 0.06988989021920104,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0008340066415257752,
+      "max_hold_ms": 0.029417002224363387,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "policy": "unsafe_no_val",
+      "workers": 8,
+      "workload": "no_deletion",
+      "n_preds": 80,
+      "p50_ms": 0.03216700133634731,
+      "p95_ms": 0.06084789711167104,
+      "p95_ci": [
+        0.0474580010632053,
+        0.0819589986349456
+      ],
+      "p99_ms": 0.0902014987514119,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "non_ok_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0012090022210031748,
+      "max_hold_ms": 0.004624998837243766,
+      "peak_pinned_bytes": 4992,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    }
+  ]
+}

@@ -1,0 +1,338 @@
+{
+  "start_method": "spawn",
+  "gil_caveat": "REMOVED for worker-side scoring (separate OS processes using NumPy).",
+  "rows": [
+    {
+      "workers": 2,
+      "workload": "alternating",
+      "policy": "serialized",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 8.948458002123516,
+      "goodput_preds_per_sec": 111751.09720162902,
+      "view_transfer_bytes": 2232,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.008948458002123516
+    },
+    {
+      "workers": 2,
+      "workload": "alternating",
+      "policy": "global_gen",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 15.310832997784019,
+      "gate_validate_ms": 0.18808399909175932,
+      "goodput_preds_per_sec": 65313.23280351454,
+      "view_transfer_bytes": 9012,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.015310832997784019
+    },
+    {
+      "workers": 2,
+      "workload": "alternating",
+      "policy": "per_read",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 14.002165997226257,
+      "gate_validate_ms": 3.588374995160848,
+      "goodput_preds_per_sec": 71417.52213179688,
+      "view_transfer_bytes": 9012,
+      "retries_per_pred": 0.5,
+      "retry_avoided": 500,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 500,
+        "neighborhood": 500,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.014002165997226257
+    },
+    {
+      "workers": 2,
+      "workload": "alternating",
+      "policy": "unsafe_no_val",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 9.596083000360522,
+      "gate_validate_ms": 3.858625001157634,
+      "goodput_preds_per_sec": 104209.18618174002,
+      "view_transfer_bytes": 9012,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 500,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.009596083000360522
+    },
+    {
+      "workers": 2,
+      "workload": "no_deletion",
+      "policy": "serialized",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 9.3435419985326,
+      "goodput_preds_per_sec": 107025.79387528301,
+      "view_transfer_bytes": 2274,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.0093435419985326
+    },
+    {
+      "workers": 2,
+      "workload": "no_deletion",
+      "policy": "global_gen",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 11.477457999717444,
+      "gate_validate_ms": 5.9893330035265535,
+      "goodput_preds_per_sec": 87127.30641441845,
+      "view_transfer_bytes": 9012,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.011477457999717444
+    },
+    {
+      "workers": 2,
+      "workload": "no_deletion",
+      "policy": "per_read",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 10.62791699951049,
+      "gate_validate_ms": 4.920166000374593,
+      "goodput_preds_per_sec": 94091.8149855761,
+      "view_transfer_bytes": 9012,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.01062791699951049
+    },
+    {
+      "workers": 2,
+      "workload": "no_deletion",
+      "policy": "unsafe_no_val",
+      "n_preds": 1000,
+      "spawn_startup_ms": 91.32991699880222,
+      "total_run_ms": 9.760832996107638,
+      "gate_validate_ms": 4.2720000055851415,
+      "goodput_preds_per_sec": 102450.2724714964,
+      "view_transfer_bytes": 9012,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.009760832996107638
+    },
+    {
+      "workers": 4,
+      "workload": "alternating",
+      "policy": "serialized",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 10.65095800004201,
+      "goodput_preds_per_sec": 93888.26807842597,
+      "view_transfer_bytes": 2232,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.01065095800004201
+    },
+    {
+      "workers": 4,
+      "workload": "alternating",
+      "policy": "global_gen",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 11.456457999884151,
+      "gate_validate_ms": 0.16833399422466755,
+      "goodput_preds_per_sec": 87287.01314229163,
+      "view_transfer_bytes": 18024,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.011456457999884151
+    },
+    {
+      "workers": 4,
+      "workload": "alternating",
+      "policy": "per_read",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 10.724291998485569,
+      "gate_validate_ms": 3.1633750040782616,
+      "goodput_preds_per_sec": 93246.24880982493,
+      "view_transfer_bytes": 18024,
+      "retries_per_pred": 0.5,
+      "retry_avoided": 500,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 500,
+        "neighborhood": 500,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.010724291998485569
+    },
+    {
+      "workers": 4,
+      "workload": "alternating",
+      "policy": "unsafe_no_val",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 7.0715420006308705,
+      "gate_validate_ms": 4.044374996738043,
+      "goodput_preds_per_sec": 141411.8730979449,
+      "view_transfer_bytes": 18024,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 500,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.0070715420006308705
+    },
+    {
+      "workers": 4,
+      "workload": "no_deletion",
+      "policy": "serialized",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 11.921707999135833,
+      "goodput_preds_per_sec": 83880.59832303281,
+      "view_transfer_bytes": 2274,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.011921707999135833
+    },
+    {
+      "workers": 4,
+      "workload": "no_deletion",
+      "policy": "global_gen",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 7.494708996091504,
+      "gate_validate_ms": 4.197666996333282,
+      "goodput_preds_per_sec": 133427.46202974668,
+      "view_transfer_bytes": 18024,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.007494708996091504
+    },
+    {
+      "workers": 4,
+      "workload": "no_deletion",
+      "policy": "per_read",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 7.763082998280879,
+      "gate_validate_ms": 4.634333003195934,
+      "goodput_preds_per_sec": 128814.8020859043,
+      "view_transfer_bytes": 18024,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.007763082998280879
+    },
+    {
+      "workers": 4,
+      "workload": "no_deletion",
+      "policy": "unsafe_no_val",
+      "n_preds": 1000,
+      "spawn_startup_ms": 80.28587499575224,
+      "total_run_ms": 7.365541998296976,
+      "gate_validate_ms": 4.312749995733611,
+      "goodput_preds_per_sec": 135767.33392209493,
+      "view_transfer_bytes": 18024,
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "per_req_mean_ms": 0.007365541998296976
+    }
+  ]
+}

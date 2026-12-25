@@ -1,0 +1,23 @@
+# Hub-heavy sensitivity benchmark (shows when dense cascades trigger selective replay slowdown / fallback)
+dataset = "hub_heavy"
+model_seed = 17
+workload_seed = 202
+num_nodes = 48
+max_events = 320
+feature_dim = 8
+memory_dim = 16
+train_epochs = 2
+horizon_h = 80
+shard_size = 4
+checkpoint_interval = 20
+top_k = 5
+work_limit = 5000
+num_requests = 20
+policies = ["periodic_replay", "sparse_replay", "dense_journal", "sparse_selective"]
+verify_oracle = true
+output = "run/pilot_hub.jsonl"
+
+[budget_multipliers]
+tight = 1.35
+medium = 4.5
+generous = 18.0

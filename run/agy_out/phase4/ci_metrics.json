@@ -1,0 +1,102 @@
+{
+  "append_only_unrelated": {
+    "query": "unrelated_(8,9)_across_append_(0,1)",
+    "view_head": 21,
+    "view_epoch": 0,
+    "retries": 0,
+    "retry_avoided_on_append_only": 0,
+    "exact_match_oracle": true,
+    "read_set_size": 4
+  },
+  "catchup_burst_sweep": [
+    {
+      "arrival_rate": "low",
+      "burst_events": 1,
+      "max_catchup_events": 4,
+      "outcome": "committed",
+      "final_head": 21,
+      "delete_to_ack_ms": 1.2388329996610992,
+      "catchup_events_applied": 1,
+      "catchup_restarts": 0,
+      "cas_conflicts": 0,
+      "gate_wait_ms": 0.0009159994078800082,
+      "gate_hold_ms": 0.0018749997252598405
+    },
+    {
+      "arrival_rate": "medium",
+      "burst_events": 3,
+      "max_catchup_events": 4,
+      "outcome": "committed",
+      "final_head": 23,
+      "delete_to_ack_ms": 2.1132920010131784,
+      "catchup_events_applied": 3,
+      "catchup_restarts": 0,
+      "cas_conflicts": 0,
+      "gate_wait_ms": 0.000833999365568161,
+      "gate_hold_ms": 0.0019169965526089072
+    },
+    {
+      "arrival_rate": "high",
+      "burst_events": 8,
+      "max_catchup_events": 4,
+      "outcome": "committed",
+      "final_head": 28,
+      "delete_to_ack_ms": 3.914708999218419,
+      "catchup_events_applied": 0,
+      "catchup_restarts": 1,
+      "cas_conflicts": 0,
+      "gate_wait_ms": 0.0008330025593750179,
+      "gate_hold_ms": 0.0013749959180131555
+    }
+  ],
+  "time_series": [
+    {
+      "step": 1,
+      "head": 21,
+      "epoch": 0,
+      "logical_repair_B": 1336,
+      "tombstone_bytes": 0,
+      "peak_pinned_bytes": 7040,
+      "wal_bytes": 123632,
+      "containment_clean": true
+    },
+    {
+      "step": 2,
+      "head": 22,
+      "epoch": 1,
+      "logical_repair_B": 1034,
+      "tombstone_bytes": 16,
+      "peak_pinned_bytes": 7168,
+      "wal_bytes": 218392,
+      "containment_clean": true
+    },
+    {
+      "step": 3,
+      "head": 23,
+      "epoch": 2,
+      "logical_repair_B": 1124,
+      "tombstone_bytes": 32,
+      "peak_pinned_bytes": 7176,
+      "wal_bytes": 304912,
+      "containment_clean": true
+    },
+    {
+      "step": 4,
+      "head": 24,
+      "epoch": 3,
+      "logical_repair_B": 1214,
+      "tombstone_bytes": 48,
+      "peak_pinned_bytes": 7184,
+      "wal_bytes": 391432,
+      "containment_clean": true
+    }
+  ],
+  "wal_bytes_after_checkpoint": 0,
+  "anchor_cut_intact": 0,
+  "backpressure_stats": {
+    "total_probes": 200,
+    "rejection_rate": 1.0,
+    "rejected_p50_ms": 0.002583001332823187,
+    "rejected_p95_ms": 0.002795199179672635
+  }
+}

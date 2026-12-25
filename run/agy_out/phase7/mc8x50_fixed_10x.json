@@ -1,0 +1,86 @@
+{
+  "passed": 10,
+  "total": 10,
+  "trials": [
+    {
+      "trial": 0,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 1,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 2,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 3,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 4,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 5,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 6,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 7,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 8,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    },
+    {
+      "trial": 9,
+      "live_mono": true,
+      "receipts_match_original_commit": true,
+      "orig_epoch": 1,
+      "oow": 8,
+      "passed": true
+    }
+  ]
+}

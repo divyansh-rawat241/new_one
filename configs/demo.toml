@@ -1,0 +1,3 @@
+# Demo configuration (canonical 4-edge KT example)
+policy = "sparse_selective"
+db_path = "run/demo.sqlite"

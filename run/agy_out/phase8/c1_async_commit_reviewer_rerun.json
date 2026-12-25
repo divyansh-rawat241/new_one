@@ -1,0 +1,9 @@
+{
+  "trials": 16,
+  "outcomes": {
+    "old_valid": 6,
+    "new_valid": 10
+  },
+  "invalid_count": 0,
+  "passed": true
+}

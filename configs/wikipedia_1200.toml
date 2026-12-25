@@ -1,0 +1,24 @@
+# Submission sequential repeat: real JODIE Wikipedia (1200 events, H=240, N=100 matched requests)
+dataset = "wikipedia"
+data_dir = "data"
+model_seed = 17
+workload_seed = 1201
+max_events = 1200
+feature_dim = 8
+memory_dim = 16
+train_epochs = 2
+horizon_h = 240
+shard_size = 8
+checkpoint_interval = 40
+value_candidate_interval = 20
+top_k = 5
+work_limit = 5000
+num_requests = 100
+policies = ["periodic_replay", "sparse_replay", "dense_journal", "sparse_selective", "sparse_selective_value"]
+verify_oracle = true
+output = "run/submission_wiki_1200.jsonl"
+
+[budget_multipliers]
+tight = 1.25
+medium = 2.5
+generous = 6.0

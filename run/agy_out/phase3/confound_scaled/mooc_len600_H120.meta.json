@@ -1,0 +1,55 @@
+{
+  "env": {
+    "python": "3.12.12",
+    "platform": "macOS-27.3.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "torch_num_threads": 1,
+    "cpu_count": 10
+  },
+  "dataset": "mooc",
+  "is_synthetic": false,
+  "source_description": "local CSV data/mooc.csv (first 600 events)",
+  "excluded_self_loops": 0,
+  "train_summary": {
+    "model_id": "tgn-mooc-m16-f8-s17",
+    "train_events": 210,
+    "val_events": 90,
+    "final_train_loss": 1.0341095257373083,
+    "val_ap": 0.770769561537685
+  },
+  "config": {
+    "model_seed": 17,
+    "workload_seed": 3030,
+    "feature_dim": 8,
+    "memory_dim": 16,
+    "train_epochs": 2,
+    "shard_size": 8,
+    "checkpoint_interval": 40,
+    "value_candidate_interval": 20,
+    "top_k": 5,
+    "work_limit": 5000,
+    "num_requests": 100,
+    "policies": [
+      "periodic_replay",
+      "sparse_selective",
+      "sparse_selective_value"
+    ],
+    "budget_multipliers": {
+      "medium": 2.5
+    },
+    "verify_oracle": true,
+    "dataset": "mooc",
+    "data_dir": "data",
+    "max_events": 600,
+    "horizon_h": 120
+  },
+  "minimum_required_budget_b": 8784,
+  "resolved_budgets": {
+    "medium": 21960
+  },
+  "infeasible_configs": [],
+  "total_rows": 300,
+  "total_mismatches": 0
+}

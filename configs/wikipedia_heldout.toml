@@ -1,0 +1,24 @@
+# Step 3: Frozen held-out Wikipedia comparison (N=100 paired requests, held-out seed=808)
+dataset = "wikipedia"
+data_dir = "data"
+model_seed = 17
+workload_seed = 808
+max_events = 600
+feature_dim = 8
+memory_dim = 16
+train_epochs = 2
+horizon_h = 120
+shard_size = 8
+checkpoint_interval = 30
+value_candidate_interval = 15
+top_k = 5
+work_limit = 5000
+num_requests = 100
+policies = ["periodic_replay", "sparse_replay", "dense_journal", "sparse_selective", "sparse_selective_value"]
+verify_oracle = true
+output = "run/final_wiki_heldout.jsonl"
+
+[budget_multipliers]
+tight = 1.25
+medium = 2.5
+generous = 6.0

@@ -1,0 +1,348 @@
+{
+  "model_comparison": {
+    "old_1hop_params": 5793,
+    "old_1hop_epochs1_val_ap": 0.8642922684880081,
+    "old_1hop_epochs8_val_ap": 0.850919985026725,
+    "proper_tgna_params": 43361,
+    "proper_tgna_raw_feature_dim": 172,
+    "proper_tgna_proj_feat_dim": 32,
+    "proper_tgna_num_heads": 4,
+    "proper_tgna_epochs_history": [
+      {
+        "epoch": 1.0,
+        "train_loss": 1.2804590026537577,
+        "val_ap": 0.8690492879256814
+      },
+      {
+        "epoch": 2.0,
+        "train_loss": 1.0033173227594012,
+        "val_ap": 0.8050807756075835
+      },
+      {
+        "epoch": 3.0,
+        "train_loss": 0.8095451537874483,
+        "val_ap": 0.859348515485475
+      },
+      {
+        "epoch": 4.0,
+        "train_loss": 0.8023113398147481,
+        "val_ap": 0.8799522526938556
+      },
+      {
+        "epoch": 5.0,
+        "train_loss": 0.8471580470490846,
+        "val_ap": 0.8841614827330255
+      },
+      {
+        "epoch": 6.0,
+        "train_loss": 0.7679101855715825,
+        "val_ap": 0.8756579117990566
+      },
+      {
+        "epoch": 7.0,
+        "train_loss": 0.7159192994813479,
+        "val_ap": 0.9047151795568659
+      },
+      {
+        "epoch": 8.0,
+        "train_loss": 0.6714062200216133,
+        "val_ap": 0.909231976434803
+      }
+    ],
+    "proper_tgna_best_val_ap": 0.909231976434803,
+    "attn_mean_entropy": 1.4753222862879436,
+    "attn_mean_uniform_entropy": 1.4761650970803935,
+    "attn_mean_weight_spread": 0.021604607502619427
+  },
+  "B3_neighbor_memory_killer_test": {
+    "found": true,
+    "target_event": "wikipedia-0000596",
+    "mode": "natural_wikipedia_600",
+    "d_node": 171,
+    "e_node": 0,
+    "score_v0_stale": 0.5498313307762146,
+    "score_v1_oracle": 0.5498342514038086,
+    "stale_score_diff": 2.9206275939941406e-06,
+    "endpoint_only_validator_passed_STALE": true,
+    "endpoint_only_causes": [],
+    "extended_attn_validator_passed": false,
+    "extended_attn_causes": [
+      "neighbor_memory"
+    ]
+  },
+  "C4_ap_sensitivity_proper_tgna": {
+    "base_ap": 0.9489306071922514,
+    "targets_checked": 20,
+    "ap_unchanged_count": 0,
+    "max_ap_gap": 0.203657177158994
+  },
+  "D2_gru_changed_nodes_for_d_target": 2,
+  "D2_attn_tainted_nodes_for_d_target": 3,
+  "D6_realistic_taint_endpoint_vs_attn": {
+    "wikipedia_600_H120": {
+      "endpoint_only_next_event_taint_mean": 0.06733333333333334,
+      "attn_receptive_field_next_event_taint_mean": 0.06933333333333334,
+      "attn_receptive_field_next_event_taint_p90": 0.15000000000000016,
+      "attn_taint_inflation_factor": 1.0297029702970297
+    },
+    "mooc_600_H120": {
+      "endpoint_only_next_event_taint_mean": 0.7393333333333333,
+      "attn_receptive_field_next_event_taint_mean": 0.9213333333333333,
+      "attn_receptive_field_next_event_taint_p90": 1.0,
+      "attn_taint_inflation_factor": 1.2461677186654645
+    }
+  },
+  "D1c_scaling_50_distinct_pairs": [
+    {
+      "workers": 1,
+      "policy": "global_gen_batched",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 985.9947500008275,
+      "total_ms": 234.43695799505804,
+      "goodput_pred_s": 2132.7695269384108,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0
+    },
+    {
+      "workers": 1,
+      "policy": "per_read_endpoint_only",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 985.9947500008275,
+      "total_ms": 121.62541600264376,
+      "goodput_pred_s": 4110.9828556650655,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 1,
+      "policy": "per_read_attn",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 985.9947500008275,
+      "total_ms": 123.27487500442658,
+      "goodput_pred_s": 4055.9765319741423,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 2,
+      "policy": "global_gen_batched",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 1083.6922919988865,
+      "total_ms": 241.80695899849525,
+      "goodput_pred_s": 2067.7651382362055,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0
+    },
+    {
+      "workers": 2,
+      "policy": "per_read_endpoint_only",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 1083.6922919988865,
+      "total_ms": 127.61083299847087,
+      "goodput_pred_s": 3918.1626532129244,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 2,
+      "policy": "per_read_attn",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 1083.6922919988865,
+      "total_ms": 87.8180829968187,
+      "goodput_pred_s": 5693.588187504764,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 4,
+      "policy": "global_gen_batched",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 2242.043416001252,
+      "total_ms": 97.74041600030614,
+      "goodput_pred_s": 5115.591077476424,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0
+    },
+    {
+      "workers": 4,
+      "policy": "per_read_endpoint_only",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 2242.043416001252,
+      "total_ms": 54.10512500384357,
+      "goodput_pred_s": 9241.268733127972,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 4,
+      "policy": "per_read_attn",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 2242.043416001252,
+      "total_ms": 53.45516600209521,
+      "goodput_pred_s": 9353.632911371038,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 8,
+      "policy": "global_gen_batched",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 4628.3781250022,
+      "total_ms": 70.21212499967078,
+      "goodput_pred_s": 7121.277129873857,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0
+    },
+    {
+      "workers": 8,
+      "policy": "per_read_endpoint_only",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 4628.3781250022,
+      "total_ms": 39.10120799992001,
+      "goodput_pred_s": 12787.328718872903,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 8,
+      "policy": "per_read_attn",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 4628.3781250022,
+      "total_ms": 41.50783300428884,
+      "goodput_pred_s": 12045.91913888487,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 16,
+      "policy": "global_gen_batched",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 9094.68445800303,
+      "total_ms": 64.3763330008369,
+      "goodput_pred_s": 7766.829465006961,
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0
+    },
+    {
+      "workers": 16,
+      "policy": "per_read_endpoint_only",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 9094.68445800303,
+      "total_ms": 36.54574999382021,
+      "goodput_pred_s": 13681.481433122832,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    },
+    {
+      "workers": 16,
+      "policy": "per_read_attn",
+      "n_preds": 500,
+      "distinct_pairs": 50,
+      "spawn_and_warmup_ms": 9094.68445800303,
+      "total_ms": 36.1960000009276,
+      "goodput_pred_s": 13813.681069377459,
+      "retries_per_pred": 0.02,
+      "retry_avoided": 490,
+      "stale_releases": 0
+    }
+  ],
+  "D1a_storage_crossover_proper_tgna": {
+    "wikipedia": {
+      "periodic_replay": {
+        "n": 15,
+        "p50_ms": 3.5789169996860437,
+        "p95_ms": 3.6998000017774757,
+        "mean_updates": 29.0
+      },
+      "dense_journal": {
+        "n": 15,
+        "p50_ms": 1.1667500002658926,
+        "p95_ms": 1.6522419995453674,
+        "mean_updates": 1.7333333333333334
+      },
+      "sparse_selective": {
+        "n": 15,
+        "p50_ms": 1.335458000539802,
+        "p95_ms": 1.728441302839201,
+        "mean_updates": 2.1333333333333333
+      },
+      "sparse_selective_value": {
+        "n": 15,
+        "p50_ms": 1.5770419995533302,
+        "p95_ms": 2.021449903259054,
+        "mean_updates": 2.1333333333333333
+      }
+    },
+    "mooc": {
+      "periodic_replay": {
+        "n": 15,
+        "p50_ms": 3.302834003989119,
+        "p95_ms": 3.372087501338683,
+        "mean_updates": 29.0
+      },
+      "dense_journal": {
+        "n": 15,
+        "p50_ms": 1.7004589972202666,
+        "p95_ms": 2.5950417992135044,
+        "mean_updates": 8.6
+      },
+      "sparse_selective": {
+        "n": 15,
+        "p50_ms": 2.7380419996916316,
+        "p95_ms": 2.833016101794783,
+        "mean_updates": 17.066666666666666
+      },
+      "sparse_selective_value": {
+        "n": 15,
+        "p50_ms": 2.8083329962100834,
+        "p95_ms": 2.911903701897245,
+        "mean_updates": 16.0
+      }
+    }
+  },
+  "D1b_crash_after_commit_proper_tgna": {
+    "worker_exit_code": 137,
+    "retry_idempotent_status": "deleted",
+    "mem_mismatches": 0,
+    "ts_mismatches": 0,
+    "passed": true
+  },
+  "Part_E_node_deletion": {
+    "target_node": 198,
+    "incident_edges_erased": 7,
+    "target_node_zero_memory_after_erasure": true,
+    "mem_mismatches_vs_never_saw_node": 0,
+    "ts_mismatches_vs_never_saw_node": 0,
+    "nbr_mismatches_vs_never_saw_node": 0,
+    "note": "Exact atomic node erasure works when ALL incident edges lie within eligible window H (no new invariants beyond I1-I10); historical nodes predating H require full rebuild from start.",
+    "passed": true
+  }
+}

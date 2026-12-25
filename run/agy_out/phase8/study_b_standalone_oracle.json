@@ -1,0 +1,32 @@
+{
+  "wikipedia": {
+    "dataset": "wikipedia",
+    "model_id": "tgn-wikipedia-m16-f8-s17",
+    "unique_targets_verified": 100,
+    "archived_rows_checked": 1500,
+    "ap_mismatches_gt_1e12": 0,
+    "max_ap_diff_counterfactual": 0.0,
+    "max_ap_diff_undeleted": 0.0,
+    "live_full_state_checks": 18,
+    "live_memory_mismatches": 0,
+    "live_timestamp_mismatches": 0,
+    "live_neighbor_mismatches": 0,
+    "elapsed_s": 19.781938499996613,
+    "passed": true
+  },
+  "mooc": {
+    "dataset": "mooc",
+    "model_id": "tgn-mooc-m16-f8-s17",
+    "unique_targets_verified": 100,
+    "archived_rows_checked": 1500,
+    "ap_mismatches_gt_1e12": 0,
+    "max_ap_diff_counterfactual": 0.0,
+    "max_ap_diff_undeleted": 0.0,
+    "live_full_state_checks": 18,
+    "live_memory_mismatches": 0,
+    "live_timestamp_mismatches": 0,
+    "live_neighbor_mismatches": 0,
+    "elapsed_s": 15.079344666999532,
+    "passed": true
+  }
+}

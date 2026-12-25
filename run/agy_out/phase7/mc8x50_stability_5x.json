@@ -1,0 +1,97 @@
+[
+  {
+    "connections": 8,
+    "ops_per_connection": 50,
+    "total_ops": 400,
+    "out_of_window_verified": 8,
+    "cross_conn_shared_req_verified": 8,
+    "all_connections_monotonic": true,
+    "per_conn_monotonic": {
+      "conn_0": true,
+      "conn_1": true,
+      "conn_2": true,
+      "conn_3": true,
+      "conn_4": true,
+      "conn_5": true,
+      "conn_6": true,
+      "conn_7": true
+    },
+    "passed": true
+  },
+  {
+    "connections": 8,
+    "ops_per_connection": 50,
+    "total_ops": 400,
+    "out_of_window_verified": 8,
+    "cross_conn_shared_req_verified": 8,
+    "all_connections_monotonic": true,
+    "per_conn_monotonic": {
+      "conn_0": true,
+      "conn_1": true,
+      "conn_2": true,
+      "conn_3": true,
+      "conn_4": true,
+      "conn_5": true,
+      "conn_6": true,
+      "conn_7": true
+    },
+    "passed": true
+  },
+  {
+    "connections": 8,
+    "ops_per_connection": 50,
+    "total_ops": 400,
+    "out_of_window_verified": 8,
+    "cross_conn_shared_req_verified": 8,
+    "all_connections_monotonic": false,
+    "per_conn_monotonic": {
+      "conn_0": true,
+      "conn_1": true,
+      "conn_2": true,
+      "conn_3": true,
+      "conn_4": true,
+      "conn_5": true,
+      "conn_6": true,
+      "conn_7": false
+    },
+    "passed": false
+  },
+  {
+    "connections": 8,
+    "ops_per_connection": 50,
+    "total_ops": 400,
+    "out_of_window_verified": 8,
+    "cross_conn_shared_req_verified": 8,
+    "all_connections_monotonic": false,
+    "per_conn_monotonic": {
+      "conn_0": true,
+      "conn_1": true,
+      "conn_2": true,
+      "conn_3": false,
+      "conn_4": true,
+      "conn_5": true,
+      "conn_6": true,
+      "conn_7": true
+    },
+    "passed": false
+  },
+  {
+    "connections": 8,
+    "ops_per_connection": 50,
+    "total_ops": 400,
+    "out_of_window_verified": 8,
+    "cross_conn_shared_req_verified": 8,
+    "all_connections_monotonic": true,
+    "per_conn_monotonic": {
+      "conn_0": true,
+      "conn_1": true,
+      "conn_2": true,
+      "conn_3": true,
+      "conn_4": true,
+      "conn_5": true,
+      "conn_6": true,
+      "conn_7": true
+    },
+    "passed": true
+  }
+]

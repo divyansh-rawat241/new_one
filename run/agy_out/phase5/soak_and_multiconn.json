@@ -1,0 +1,34 @@
+{
+  "multi_connection_contract": {
+    "conn_A_epochs": [
+      0,
+      1,
+      2
+    ],
+    "conn_B_epochs": [
+      1,
+      2
+    ],
+    "conn_A_monotonic": true,
+    "conn_B_monotonic": true,
+    "cross_conn_retry_status": "already-committed-same-id",
+    "passed": true
+  },
+  "durability_soak": {
+    "ops": 200,
+    "counts": {
+      "appends": 71,
+      "deletes": 42,
+      "preds": 87,
+      "crashes": 5,
+      "stale": 0,
+      "digest_mismatches": 0
+    },
+    "pred_p50_early_ms": 0.03360350092407316,
+    "pred_p50_late_ms": 0.04058299964526668,
+    "wal_peak_bytes": 1219552,
+    "wal_end_bytes": 0,
+    "pinned_peak_bytes": 6256,
+    "passed": true
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "env": {
+    "python": "3.12.12",
+    "platform": "macOS-27.3.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "torch_num_threads": 1,
+    "cpu_count": 10
+  },
+  "dataset": "synthetic_sparse_components",
+  "is_synthetic": true,
+  "source_description": "synthetic generator 'sparse_components' (num_nodes=48, events=320, seed=17)",
+  "excluded_self_loops": 0,
+  "train_summary": {
+    "model_id": "tgn-synthetic_sparse_components-m16-f8-s17",
+    "train_events": 96,
+    "val_events": 38,
+    "final_train_loss": 1.377249961098035,
+    "val_ap": 0.5863168618028033
+  },
+  "config": {
+    "dataset": "sparse_components",
+    "model_seed": 17,
+    "workload_seed": 101,
+    "num_nodes": 48,
+    "max_events": 320,
+    "feature_dim": 8,
+    "memory_dim": 16,
+    "train_epochs": 2,
+    "horizon_h": 80,
+    "shard_size": 4,
+    "checkpoint_interval": 20,
+    "top_k": 5,
+    "work_limit": 5000,
+    "num_requests": 20,
+    "crash_commit_trials": 3,
+    "policies": [
+      "periodic_replay",
+      "sparse_replay",
+      "dense_journal",
+      "sparse_selective"
+    ],
+    "verify_oracle": true,
+    "output": "run/pilot_sparse.jsonl",
+    "budget_multipliers": {
+      "tight": 1.35,
+      "medium": 4.5,
+      "generous": 18.0
+    }
+  },
+  "minimum_required_budget_b": 4400,
+  "resolved_budgets": {
+    "tight": 5940,
+    "medium": 19800,
+    "generous": 79200
+  },
+  "infeasible_configs": [],
+  "total_rows": 240,
+  "total_mismatches": 0
+}

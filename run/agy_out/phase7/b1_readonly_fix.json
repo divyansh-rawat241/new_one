@@ -1,0 +1,21 @@
+{
+  "before": {
+    "n": 300,
+    "total_ms": 15.001959000073839,
+    "per_call_ms": 0.05000653000024613,
+    "first_score": 0.45538902282714844,
+    "all_equal": true,
+    "nonwritable_warnings": 1,
+    "source_still_readonly": true
+  },
+  "after": {
+    "n": 300,
+    "total_ms": 14.907000004313886,
+    "per_call_ms": 0.04969000001437962,
+    "first_score": 0.45538902282714844,
+    "all_equal": true,
+    "nonwritable_warnings": 0,
+    "source_still_readonly": true
+  },
+  "bitwise_score_delta": 0.0
+}

@@ -1,0 +1,89 @@
+{
+  "mooc_len600_H120": {
+    "num_nodes_budget": 21960,
+    "stats": {
+      "periodic_replay": {
+        "n": 40,
+        "p50_ms": 9.645250498579117,
+        "p95_ms": 9.972076801204821,
+        "mean_updates": 124.0,
+        "mean_repair_bytes": 15691.0,
+        "mismatches": 0
+      },
+      "sparse_selective": {
+        "n": 40,
+        "p50_ms": 10.43612499779556,
+        "p95_ms": 11.06769615180383,
+        "mean_updates": 116.95,
+        "mean_repair_bytes": 15691.0,
+        "mismatches": 0
+      },
+      "sparse_selective_value": {
+        "n": 40,
+        "p50_ms": 10.512875000131316,
+        "p95_ms": 11.03731220064219,
+        "mean_updates": 116.95,
+        "mean_repair_bytes": 15691.0,
+        "mismatches": 0
+      }
+    }
+  },
+  "mooc_len1200_H120": {
+    "num_nodes_budget": 34300,
+    "stats": {
+      "periodic_replay": {
+        "n": 40,
+        "p50_ms": 8.27941649913555,
+        "p95_ms": 8.902818446222227,
+        "mean_updates": 95.0,
+        "mean_repair_bytes": 24145.8,
+        "mismatches": 0
+      },
+      "sparse_selective": {
+        "n": 40,
+        "p50_ms": 8.909229498385685,
+        "p95_ms": 9.790252103266539,
+        "mean_updates": 78.475,
+        "mean_repair_bytes": 24145.8,
+        "mismatches": 0
+      },
+      "sparse_selective_value": {
+        "n": 40,
+        "p50_ms": 6.053624500054866,
+        "p95_ms": 9.441300000980846,
+        "mean_updates": 67.375,
+        "mean_repair_bytes": 27574.4,
+        "mismatches": 0
+      }
+    }
+  },
+  "mooc_len1200_H240": {
+    "num_nodes_budget": 34300,
+    "stats": {
+      "periodic_replay": {
+        "n": 40,
+        "p50_ms": 15.928999499010388,
+        "p95_ms": 16.265772602855577,
+        "mean_updates": 199.0,
+        "mean_repair_bytes": 26000.2,
+        "mismatches": 0
+      },
+      "sparse_selective": {
+        "n": 40,
+        "p50_ms": 17.69212499857531,
+        "p95_ms": 18.264772894326597,
+        "mean_updates": 179.55,
+        "mean_repair_bytes": 26000.2,
+        "mismatches": 0
+      },
+      "sparse_selective_value": {
+        "n": 40,
+        "p50_ms": 16.262958000879735,
+        "p95_ms": 17.959568101650802,
+        "mean_updates": 163.675,
+        "mean_repair_bytes": 27806.6,
+        "mismatches": 0
+      }
+    }
+  }
+}

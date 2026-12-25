@@ -1,0 +1,129 @@
+{
+  "part_b_heterogeneous": {
+    "follow_query_invalidated": true,
+    "follow_causes": [
+      "neighborhood"
+    ],
+    "mention_query_preserved": true,
+    "refill_follow_pos": 1,
+    "refill_mention_pos": 2,
+    "absence_reply_preserved_on_follow_del": true,
+    "absence_reply_invalidated_on_reply_add": true,
+    "absence_causes": [
+      "absence"
+    ],
+    "strata": {
+      "unrelated": {
+        "n": 100,
+        "avoided": 100,
+        "retries": 0,
+        "retry_rate": 0.0
+      },
+      "alternating": {
+        "n": 100,
+        "avoided": 50,
+        "retries": 50,
+        "retry_rate": 0.5
+      },
+      "affected": {
+        "n": 100,
+        "avoided": 0,
+        "retries": 100,
+        "retry_rate": 1.0
+      },
+      "all_affected": {
+        "n": 100,
+        "avoided": 0,
+        "retries": 100,
+        "retry_rate": 1.0
+      }
+    },
+    "note": "edge_type validated on synthetic heterogeneous fixture (3 types); real JODIE Wikipedia/MOOC remain untyped homogeneous streams.",
+    "passed": true
+  },
+  "part_d_falsification": {
+    "D1_arch": {
+      "time_encoder": "Harmonic cosine TimeEncoder(time_dim=8)",
+      "msg_mlp": "Sequential(\n  (0): Linear(in_features=49, out_features=32, bias=True)\n  (1): ReLU()\n  (2): Linear(in_features=32, out_features=16, bias=True)\n)",
+      "gru_cell": "GRUCell(16, 16)",
+      "scorer_mlp": "Sequential(\n  (0): Linear(in_features=61, out_features=32, bias=True)\n  (1): ReLU()\n  (2): Linear(in_features=32, out_features=1, bias=True)\n)",
+      "val_ap_wiki600": 0.8642922684880081,
+      "diff_from_rossi2020": "Single-event explicit transition (no batch memory mailbox); weighted rank/recency neighbor aggregation rather than multi-head temporal graph attention."
+    },
+    "D1_gru_ablation": {
+      "node_D_direct_neighbor_of_AB": false,
+      "node_D_gru_state_l2_diff_when_AB_deleted": 0.611660361289978,
+      "memoryless_model_node_D_diff": 0.0,
+      "gru_state_matters_for_erasure": true
+    },
+    "D2_state_erasure": {
+      "target_event": "wikipedia-0000580",
+      "nodes_with_gru_state_changed_by_event": 2,
+      "repaired_vs_without_memory_mismatches": 0,
+      "exact_bitwise_state_erasure": true
+    },
+    "D3_read_set_audit": {
+      "cached_neighbor_embeddings": "NONE \u2014 aggregate_neighbors() recomputes from raw surviving NeighborEntry features every score() call",
+      "memory_pool_buffers": "NONE \u2014 immutable read-only PinnedView tuple of arrays",
+      "normalization_statistics": "NONE \u2014 no running mean/std updated post-freeze",
+      "feature_store_fetches": "NONE \u2014 edge features stored inline inside immutable view",
+      "pyg_internal_caches": "NONE \u2014 pure torch.nn.Module (TimeEncoder/Linear/GRUCell), zero PyG message-passing cache",
+      "multi_hop_k_hop_attention": "NOT SUPPORTED \u2014 1-hop ordered top-k neighbor read only; k-hop GNNs require expanding the read-set taxonomy to all k-hop nodes/edges."
+    },
+    "D4_node_deletions": {
+      "edge_deletion_supported": true,
+      "node_deletion_supported": false,
+      "node_feature_mutation_supported": false,
+      "falsifier": "If node deletion or post-hoc feature mutation is required, this protocol is edge-deletion-only."
+    },
+    "D5_tie_breaking": {
+      "tie_timestamp": 10.0,
+      "nbrs_before_del_a_newest_first": [
+        "ev-b",
+        "ev-a"
+      ],
+      "nbrs_after_del_a": [
+        "ev-b"
+      ],
+      "order_preserved_for_survivor": true
+    },
+    "D6_realistic_affected_frac": {
+      "wikipedia_600_H120": {
+        "window_nodes": 69,
+        "causal_tainted_node_frac_mean": 0.030797101449275367,
+        "random_pair_query_affected_mean": 0.0607,
+        "random_pair_query_affected_p90": 0.07840000000000001,
+        "actual_event_query_affected_mean": 0.071,
+        "actual_event_query_affected_p90": 0.24,
+        "below_75pct_breakeven_on_mean_actual": true
+      },
+      "wikipedia_1200_H240": {
+        "window_nodes": 156,
+        "causal_tainted_node_frac_mean": 0.014583333333333332,
+        "random_pair_query_affected_mean": 0.027600000000000003,
+        "random_pair_query_affected_p90": 0.03420000000000001,
+        "actual_event_query_affected_mean": 0.07450000000000001,
+        "actual_event_query_affected_p90": 0.2,
+        "below_75pct_breakeven_on_mean_actual": true
+      },
+      "mooc_600_H120": {
+        "window_nodes": 41,
+        "causal_tainted_node_frac_mean": 0.4128048780487806,
+        "random_pair_query_affected_mean": 0.59195,
+        "random_pair_query_affected_p90": 0.9076000000000001,
+        "actual_event_query_affected_mean": 0.7175,
+        "actual_event_query_affected_p90": 0.9100000000000001,
+        "below_75pct_breakeven_on_mean_actual": true
+      },
+      "mooc_1200_H240": {
+        "window_nodes": 77,
+        "causal_tainted_node_frac_mean": 0.3691558441558441,
+        "random_pair_query_affected_mean": 0.51315,
+        "random_pair_query_affected_p90": 0.9142000000000001,
+        "actual_event_query_affected_mean": 0.7060000000000001,
+        "actual_event_query_affected_p90": 0.98,
+        "below_75pct_breakeven_on_mean_actual": true
+      }
+    }
+  }
+}

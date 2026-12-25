@@ -1,0 +1,26 @@
+{
+  "per_read": {
+    "n_preds": 2000,
+    "prod_path_total_ms": 23.467082995921373,
+    "prod_goodput_pred_s": 85225.76071118869,
+    "coord_validate_ms": 3.849207998428028,
+    "deferred_verify_ms": 9.644000005209818,
+    "verify_per_pred_ms": 0.004822000002604909,
+    "retries": 1000,
+    "retry_avoided": 1000,
+    "stale_releases_post_verify": 0,
+    "cprofile_top10": "         18566 function calls (18486 primitive calls) in 0.024 seconds\n\n   Ordered by: internal time\n   List reduced from 110 to 10 due to restriction <10>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n    51/49    0.008    0.000    0.011    0.000 {built-in method posix.read}\n       26    0.003    0.000    0.003    0.000 {built-in method _pickle.loads}\n       26    0.002    0.000    0.002    0.000 {built-in method posix.write}\n       10    0.002    0.000    0.007    0.001 /opt/homebrew/Caskroom/miniforge/base/lib/python3.12/multiprocessing/pool.py:500(_wait_for_updates)\n       24    0.001    0.000    0.018    0.001 /opt/homebrew/Caskroom/miniforge/base/lib/python3.12/multiprocessing/connection.py:246(recv)\n       26    0.001    0.000    0.001    0.000 {method 'dump' of '_pickle.Pickler' objects}\n     3000    0.001    0.000    0.001    0.000 {built-in method builtins.all}\n       24    0.001    0.000    0.001    0.000 {method 'poll' of 'select.poll' objects}\n     5000    0.000    0.000    0.000    0.000 /Users/varshinisubramanian/Desktop/DP/experiments/agy_phase5_prod_profile.py:75(<genexpr>)\n       13    0.000    0.000    0.003    0.000 /opt/homebrew/Caskroom/miniforge/base/lib/python3.12/multiprocessing/connection.py:253(poll)\n\n\n"
+  },
+  "unsafe_no_val": {
+    "n_preds": 2000,
+    "prod_path_total_ms": 7.879500000854023,
+    "prod_goodput_pred_s": 253823.2121052388,
+    "coord_validate_ms": 0.12041700392728671,
+    "deferred_verify_ms": 9.80758299556328,
+    "verify_per_pred_ms": 0.00490379149778164,
+    "retries": 0,
+    "retry_avoided": 0,
+    "stale_releases_post_verify": 1000,
+    "cprofile_top10": ""
+  }
+}

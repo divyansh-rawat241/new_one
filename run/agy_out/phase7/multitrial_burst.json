@@ -1,0 +1,255 @@
+{
+  "n_trials": 10,
+  "n_preds_per_trial": 1000,
+  "workers": 4,
+  "workload": "alternating_wikipedia_600",
+  "warmup_done": true,
+  "counterbalanced_order": true,
+  "global_gen_batched_goodput_med_ci": [
+    26582.547858748843,
+    18538.38720679854,
+    28614.09381774175
+  ],
+  "per_read_goodput_med_ci": [
+    37062.45808937636,
+    34408.15817333448,
+    37932.97078762966
+  ],
+  "paired_diff_pr_minus_ggb_med_ci": [
+    9316.156118791045,
+    7436.271260643494,
+    17579.809591372778
+  ],
+  "ratio_pr_over_ggb_med_ci": [
+    1.323718590803939,
+    1.268079732200543,
+    2.116093290079754
+  ],
+  "marginal_cis_overlap": false,
+  "paired_diff_excludes_zero": true,
+  "all_stale_zero": true,
+  "retry_counts_invariant": true,
+  "manuscript_decision": "Lead with deterministic retry counts (0.50 vs 1.00; 500/500 avoided). Wall-clock throughput CIs do NOT overlap across 10 warmed trials; ratio may be quoted alongside CIs and macOS spawn caveat.",
+  "trials": [
+    {
+      "trial": 1,
+      "order": [
+        "global_gen_batched",
+        "per_read"
+      ],
+      "global_gen_batched": {
+        "goodput_pred_s": 18538.38720679854,
+        "total_ms": 53.94212499959394,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "per_read": {
+        "goodput_pred_s": 36118.19679817132,
+        "total_ms": 27.686875000654254,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.9482922864468908
+    },
+    {
+      "trial": 2,
+      "order": [
+        "per_read",
+        "global_gen_batched"
+      ],
+      "per_read": {
+        "goodput_pred_s": 37322.83317741843,
+        "total_ms": 26.793249999172986,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "global_gen_batched": {
+        "goodput_pred_s": 28752.018356117802,
+        "total_ms": 34.78016699955333,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.298094370807083
+    },
+    {
+      "trial": 3,
+      "order": [
+        "global_gen_batched",
+        "per_read"
+      ],
+      "global_gen_batched": {
+        "goodput_pred_s": 29077.586270284664,
+        "total_ms": 34.390749999147374,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "per_read": {
+        "goodput_pred_s": 38543.318488378776,
+        "total_ms": 25.944834000256378,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.3255336302713494
+    },
+    {
+      "trial": 4,
+      "order": [
+        "per_read",
+        "global_gen_batched"
+      ],
+      "per_read": {
+        "goodput_pred_s": 38333.39288163344,
+        "total_ms": 26.086915997439064,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "global_gen_batched": {
+        "goodput_pred_s": 13555.891060934478,
+        "total_ms": 73.76866599952336,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 2.8278032561137234
+    },
+    {
+      "trial": 5,
+      "order": [
+        "global_gen_batched",
+        "per_read"
+      ],
+      "global_gen_batched": {
+        "goodput_pred_s": 24500.545957930168,
+        "total_ms": 40.81541699997615,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "per_read": {
+        "goodput_pred_s": 34408.15817333448,
+        "total_ms": 29.062875000818167,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.4043833240457846
+    },
+    {
+      "trial": 6,
+      "order": [
+        "per_read",
+        "global_gen_batched"
+      ],
+      "per_read": {
+        "goodput_pred_s": 32772.33540164859,
+        "total_ms": 30.51354100171011,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "global_gen_batched": {
+        "goodput_pred_s": 26470.607701662233,
+        "total_ms": 37.777749996166676,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.238065093594003
+    },
+    {
+      "trial": 7,
+      "order": [
+        "global_gen_batched",
+        "per_read"
+      ],
+      "global_gen_batched": {
+        "goodput_pred_s": 28476.1692793657,
+        "total_ms": 35.1170829962939,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "per_read": {
+        "goodput_pred_s": 37642.749298853676,
+        "total_ms": 26.565541003947146,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.3219035513365287
+    },
+    {
+      "trial": 8,
+      "order": [
+        "per_read",
+        "global_gen_batched"
+      ],
+      "per_read": {
+        "goodput_pred_s": 31472.850407070207,
+        "total_ms": 31.773416994838044,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "global_gen_batched": {
+        "goodput_pred_s": 26694.488015835454,
+        "total_ms": 37.460917003045324,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.1790018369485182
+    },
+    {
+      "trial": 9,
+      "order": [
+        "global_gen_batched",
+        "per_read"
+      ],
+      "global_gen_batched": {
+        "goodput_pred_s": 28499.771998429016,
+        "total_ms": 35.088000004179776,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "per_read": {
+        "goodput_pred_s": 36802.0830013343,
+        "total_ms": 27.17237499746261,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 1.2913114885046424
+    },
+    {
+      "trial": 10,
+      "order": [
+        "per_read",
+        "global_gen_batched"
+      ],
+      "per_read": {
+        "goodput_pred_s": 37532.54869362589,
+        "total_ms": 26.643541001249105,
+        "retries_per_pred": 0.5,
+        "retry_avoided": 500,
+        "stale_releases": 0
+      },
+      "global_gen_batched": {
+        "goodput_pred_s": 12502.135677351931,
+        "total_ms": 79.98633399984101,
+        "retries_per_pred": 1.0,
+        "retry_avoided": 0,
+        "stale_releases": 0
+      },
+      "ratio_per_read_over_batched": 3.0020909756736565
+    }
+  ]
+}

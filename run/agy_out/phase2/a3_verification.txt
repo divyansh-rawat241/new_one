@@ -1,0 +1,11 @@
+MOOC med recon sparse_selective: (12.66292249012622, 11.447811648149582, 13.718960364867598) median: (15.94833349736291, 15.829000003577676, 16.05675000610063)
+MOOC med recon sparse_selective_value: (11.35817631999089, 10.305729339199388, 12.344109103791196) median: (14.711228999658488, 14.46195799508132, 15.6890830003249)
+MOOC med recon paired delta (ss - sv): (1.3047461701353313, 0.5347982488601701, 2.1575286435454473)
+MOOC recent n= 51 periodic_replay p50 CI: (15.763374998641666, 6.172665998747107, 15.848916002141777) sparse_selective_value p50 CI: (6.447708001360297, 6.356834004691336, 6.583750000572763)
+StudyA_600 wiki generous storage saving %: (55.48726502091511, 54.63840291330556, 56.40993871391089)
+StudyB_1200 wiki generous storage saving %: (49.16592718041697, 47.872645989907056, 50.4851840606335)
+--- Code defect checks ---
+replay.py imports build_neighbors_from_events: True
+service.py predict reads store.recent_neighbors: True
+store.py has tombstones table: False
+agy_oracle.py imports: ['from __future__ import annotations', 'import hashlib', 'import json', 'import struct', 'from typing import Any', 'import numpy as np']

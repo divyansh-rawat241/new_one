@@ -1,0 +1,422 @@
+{
+  "gil_caveat": "Thread benchmark evaluates ordering correctness & retry avoidance; macOS 'spawn' multiprocessing probe shows real process-spawn overhead.",
+  "scaled_fixed_head_n1000": [
+    {
+      "workload": "alternating",
+      "policy": "serialized",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.028854501579189673,
+        0.028290996851865202,
+        0.02943750223494135
+      ],
+      "p95_ci_ms": [
+        0.04675209966080729,
+        0.044587200682144605,
+        0.04841889416638874
+      ],
+      "p99_ci_ms": [
+        0.06159608354209921,
+        0.05425487332286138,
+        0.06423924765840636
+      ],
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_gate_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "max_wal_bytes": 94792,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "workload": "alternating",
+      "policy": "global_gen",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        1.0348540017730556,
+        1.030124996759696,
+        1.0425047000353516
+      ],
+      "p95_ci_ms": [
+        1.2593580009706782,
+        1.2220839998917654,
+        1.2936038518091664
+      ],
+      "p99_ci_ms": [
+        1.501758333542966,
+        1.4152140651713123,
+        1.621528157702414
+      ],
+      "retries_per_pred": 1.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0020000006770715117,
+      "max_reader_wait_ms": 0.0031669987947680056,
+      "max_gate_hold_ms": 0.00875000114319846,
+      "peak_pinned_bytes": 9864,
+      "max_wal_bytes": 144232,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "workload": "alternating",
+      "policy": "per_read",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.9901250014081597,
+        0.984333993983455,
+        0.9956255120414426
+      ],
+      "p95_ci_ms": [
+        1.1312250051560113,
+        1.112899997679051,
+        1.1635687540547224
+      ],
+      "p99_ci_ms": [
+        1.4651761592540407,
+        1.2943620834266767,
+        1.9048339963774197
+      ],
+      "retries_per_pred": 0.5,
+      "retry_avoided": 500,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 500,
+        "neighborhood": 500,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0037080026231706142,
+      "max_reader_wait_ms": 0.003582994395401329,
+      "max_gate_hold_ms": 0.03499999729683623,
+      "peak_pinned_bytes": 9864,
+      "max_wal_bytes": 144232,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "workload": "alternating",
+      "policy": "unsafe_no_val",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.9370209991175216,
+        0.930999998581683,
+        0.9436670006834902
+      ],
+      "p95_ci_ms": [
+        1.1458104505436495,
+        1.1064170030294918,
+        1.1651850982161704
+      ],
+      "p99_ci_ms": [
+        1.2555499134759884,
+        1.2352080011623912,
+        1.303207995078992
+      ],
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 500,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0034999975468963385,
+      "max_reader_wait_ms": 0.007499998901039362,
+      "max_gate_hold_ms": 0.015167002857197076,
+      "peak_pinned_bytes": 9864,
+      "max_wal_bytes": 144232,
+      "logical_repair_bytes": 1032,
+      "tombstone_bytes": 16
+    },
+    {
+      "workload": "no_deletion",
+      "policy": "serialized",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.030687504477100447,
+        0.030082999728620052,
+        0.03133300197077915
+      ],
+      "p95_ci_ms": [
+        0.051416648057056556,
+        0.04816904947801959,
+        0.05951840466877906
+      ],
+      "p99_ci_ms": [
+        0.11564917003852312,
+        0.07104199903551489,
+        0.1931701194080233
+      ],
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0,
+      "max_gate_hold_ms": 0.0,
+      "peak_pinned_bytes": 4992,
+      "max_wal_bytes": 94792,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "workload": "no_deletion",
+      "policy": "global_gen",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.03462500171735883,
+        0.03404200106160715,
+        0.03516599826980382
+      ],
+      "p95_ci_ms": [
+        0.05250834947219118,
+        0.05009521191823295,
+        0.05526039894903078
+      ],
+      "p99_ci_ms": [
+        0.08012018523004365,
+        0.06608299736399204,
+        0.0992499990388751
+      ],
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.01333300315309316,
+      "max_gate_hold_ms": 0.013874996511731297,
+      "peak_pinned_bytes": 4992,
+      "max_wal_bytes": 94792,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "workload": "no_deletion",
+      "policy": "per_read",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.037604499084409326,
+        0.03695748864629422,
+        0.03808399924309924
+      ],
+      "p95_ci_ms": [
+        0.06264230360102369,
+        0.05883714791707461,
+        0.0665835224208422
+      ],
+      "p99_ci_ms": [
+        0.10121300285391044,
+        0.08390498068001759,
+        0.13466599921230227
+      ],
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0380830024369061,
+      "max_gate_hold_ms": 0.036416997318156064,
+      "peak_pinned_bytes": 4992,
+      "max_wal_bytes": 94792,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    },
+    {
+      "workload": "no_deletion",
+      "policy": "unsafe_no_val",
+      "workers": 4,
+      "n_preds": 1000,
+      "p50_ci_ms": [
+        0.0336044977302663,
+        0.03300000380477286,
+        0.03433451229284401
+      ],
+      "p95_ci_ms": [
+        0.051196150161558734,
+        0.04845800140174106,
+        0.05450000026030466
+      ],
+      "p99_ci_ms": [
+        0.10817575515829957,
+        0.062269573822049985,
+        0.1266249964828603
+      ],
+      "retries_per_pred": 0.0,
+      "retry_avoided": 0,
+      "stale_releases": 0,
+      "retryable_outcome_rate": 0.0,
+      "rejection_counts": {
+        "memory": 0,
+        "neighborhood": 0,
+        "absence": 0,
+        "config": 0
+      },
+      "read_set_hist": {
+        "4": 1000
+      },
+      "max_writer_wait_ms": 0.0,
+      "max_reader_wait_ms": 0.0020419975044205785,
+      "max_gate_hold_ms": 0.030834002245683223,
+      "peak_pinned_bytes": 4992,
+      "max_wal_bytes": 94792,
+      "logical_repair_bytes": 944,
+      "tombstone_bytes": 0
+    }
+  ],
+  "budget_and_pinned_ram_series": {
+    "series": [
+      {
+        "epoch": 1,
+        "logical_repair_bytes": 1031,
+        "tombstone_bytes": 16,
+        "pinned_bytes_while_e0_held": 9864,
+        "wal_bytes": 144232,
+        "retained_views": 2
+      },
+      {
+        "epoch": 2,
+        "logical_repair_bytes": 1118,
+        "tombstone_bytes": 32,
+        "pinned_bytes_while_e0_held": 9864,
+        "wal_bytes": 193672,
+        "retained_views": 2
+      },
+      {
+        "epoch": 3,
+        "logical_repair_bytes": 1205,
+        "tombstone_bytes": 48,
+        "pinned_bytes_while_e0_held": 9864,
+        "wal_bytes": 243112,
+        "retained_views": 2
+      },
+      {
+        "epoch": 4,
+        "logical_repair_bytes": 1292,
+        "tombstone_bytes": 64,
+        "pinned_bytes_while_e0_held": 9864,
+        "wal_bytes": 292552,
+        "retained_views": 2
+      }
+    ],
+    "retained_views_after_release": 1,
+    "wal_bytes_after_checkpoint": 0
+  },
+  "recovery_phase_breakdown": [
+    {
+      "phase": "total_wall_ms",
+      "repeats": 5,
+      "min_ms": 650.0833750033053,
+      "median_ms": 662.7635000040755,
+      "max_ms": 704.5747080046567
+    },
+    {
+      "phase": "import_ms",
+      "repeats": 5,
+      "min_ms": 520.1978330005659,
+      "median_ms": 524.453292004182,
+      "max_ms": 531.4847499976167
+    },
+    {
+      "phase": "model_load_ms",
+      "repeats": 5,
+      "min_ms": 1.9964579987572506,
+      "median_ms": 2.0845839972025715,
+      "max_ms": 2.9563339994638227
+    },
+    {
+      "phase": "db_open_and_recover_ms",
+      "repeats": 5,
+      "min_ms": 0.8297499953187071,
+      "median_ms": 0.8770829954301007,
+      "max_ms": 1.0312919985153712
+    },
+    {
+      "phase": "inner_recover_ms",
+      "repeats": 5,
+      "min_ms": 0.2002080000238493,
+      "median_ms": 0.21012499928474426,
+      "max_ms": 0.2154160029022023
+    },
+    {
+      "phase": "first_pred_ms",
+      "repeats": 5,
+      "min_ms": 0.46025000483496115,
+      "median_ms": 0.5145830000401475,
+      "max_ms": 0.5472499979077838
+    }
+  ],
+  "process_worker_probe": {
+    "start_method": "spawn",
+    "processes": 2,
+    "tasks": 8,
+    "wall_ms_including_spawn": 89.48512499773642,
+    "all_scores_equal": true
+  }
+}
