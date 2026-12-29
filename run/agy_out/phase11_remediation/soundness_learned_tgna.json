@@ -1,0 +1,142 @@
+{
+  "wikipedia_8000_H240": {
+    "horizon_h": 240,
+    "num_deletions": 20,
+    "num_query_pairs": 129,
+    "total_pair_deletion_checks": 2580,
+    "causal_next_event_taint": {
+      "endpoint_only_mean": 0.030000000000000002,
+      "endpoint_only_p90": 0.1,
+      "attn_receptive_field_mean": 0.03133333333333334,
+      "attn_receptive_field_p90": 0.1,
+      "attn_taint_inflation_factor": 1.0444444444444445
+    },
+    "endpoint_only_validator": {
+      "approved_checks": 2507,
+      "silent_stale_leaks": 11,
+      "stale_leak_rate_of_total": 0.004263565891472868,
+      "stale_leak_rate_of_approved": 0.0043877143996808934,
+      "abs_diff_median": 1.722574234008789e-05,
+      "abs_diff_p95": 0.0004875659942626953,
+      "abs_diff_max": 0.0007666945457458496,
+      "threshold_05_flips": 0,
+      "pairwise_rank_flips": 0,
+      "sample_leaks": [
+        {
+          "target_event": "wikipedia-0007760",
+          "src": 683,
+          "dst": 849,
+          "score_stale": 0.02354533039033413,
+          "score_true": 0.023545412346720695,
+          "abs_diff": 8.195638656616211e-08
+        },
+        {
+          "target_event": "wikipedia-0007835",
+          "src": 1630,
+          "dst": 574,
+          "score_stale": 0.5789874792098999,
+          "score_true": 0.5788592100143433,
+          "abs_diff": 0.00012826919555664062
+        },
+        {
+          "target_event": "wikipedia-0007835",
+          "src": 131,
+          "dst": 574,
+          "score_stale": 0.6758137345314026,
+          "score_true": 0.6756994128227234,
+          "abs_diff": 0.00011432170867919922
+        },
+        {
+          "target_event": "wikipedia-0007835",
+          "src": 695,
+          "dst": 574,
+          "score_stale": 0.8925364017486572,
+          "score_true": 0.8925016522407532,
+          "abs_diff": 3.4749507904052734e-05
+        },
+        {
+          "target_event": "wikipedia-0007898",
+          "src": 1618,
+          "dst": 330,
+          "score_stale": 0.768240749835968,
+          "score_true": 0.7674740552902222,
+          "abs_diff": 0.0007666945457458496
+        }
+      ]
+    },
+    "extended_attn_validator": {
+      "silent_stale_leaks": 0,
+      "rejected_pure_neighbor_memory_checks": 11
+    }
+  },
+  "mooc_8000_H240": {
+    "horizon_h": 240,
+    "num_deletions": 20,
+    "num_query_pairs": 153,
+    "total_pair_deletion_checks": 3060,
+    "causal_next_event_taint": {
+      "endpoint_only_mean": 0.5946666666666665,
+      "endpoint_only_p90": 0.98,
+      "attn_receptive_field_mean": 0.7493333333333335,
+      "attn_receptive_field_p90": 1.0,
+      "attn_taint_inflation_factor": 1.2600896860986555
+    },
+    "endpoint_only_validator": {
+      "approved_checks": 2384,
+      "silent_stale_leaks": 455,
+      "stale_leak_rate_of_total": 0.14869281045751634,
+      "stale_leak_rate_of_approved": 0.19085570469798657,
+      "abs_diff_median": 2.980232238769531e-07,
+      "abs_diff_p95": 4.667043685913083e-06,
+      "abs_diff_max": 1.4960765838623047e-05,
+      "threshold_05_flips": 0,
+      "pairwise_rank_flips": 0,
+      "sample_leaks": [
+        {
+          "target_event": "mooc-0007760",
+          "src": 730,
+          "dst": 3,
+          "score_stale": 0.5924480557441711,
+          "score_true": 0.5924481153488159,
+          "abs_diff": 5.960464477539063e-08
+        },
+        {
+          "target_event": "mooc-0007760",
+          "src": 721,
+          "dst": 21,
+          "score_stale": 0.38607272505760193,
+          "score_true": 0.3860727548599243,
+          "abs_diff": 2.9802322387695312e-08
+        },
+        {
+          "target_event": "mooc-0007760",
+          "src": 310,
+          "dst": 548,
+          "score_stale": 0.0043514627031981945,
+          "score_true": 0.004351464565843344,
+          "abs_diff": 1.862645149230957e-09
+        },
+        {
+          "target_event": "mooc-0007760",
+          "src": 714,
+          "dst": 24,
+          "score_stale": 0.44239598512649536,
+          "score_true": 0.4423959255218506,
+          "abs_diff": 5.960464477539063e-08
+        },
+        {
+          "target_event": "mooc-0007760",
+          "src": 731,
+          "dst": 24,
+          "score_stale": 0.44122669100761414,
+          "score_true": 0.44122663140296936,
+          "abs_diff": 5.960464477539063e-08
+        }
+      ]
+    },
+    "extended_attn_validator": {
+      "silent_stale_leaks": 0,
+      "rejected_pure_neighbor_memory_checks": 1054
+    }
+  }
+}

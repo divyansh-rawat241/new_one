@@ -1,0 +1,24 @@
+{
+  "trials_per_op": 8,
+  "fault_points": {
+    "delete": [
+      "after_sql_staged",
+      "after_commit_before_install"
+    ],
+    "append": [
+      "after_append_sql_staged",
+      "after_append_commit_before_install"
+    ]
+  },
+  "all_sigkill_rc_neg9": true,
+  "delete_outcomes": {
+    "old_valid": 4,
+    "new_valid": 4
+  },
+  "append_outcomes": {
+    "old_valid": 4,
+    "new_valid": 4
+  },
+  "invalid_count": 0,
+  "passed": true
+}

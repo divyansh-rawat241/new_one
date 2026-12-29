@@ -3,7 +3,7 @@
 **Project:** *The Deletion That Survives a Crash: Exact Event Erasure in Temporal Graph Networks Under a Fixed Storage Budget*  
 **Environment:** macOS Apple M4 (16 GB RAM), Python 3.12, `requirements-lock.txt` (`numpy==2.4.6`, `torch==2.12.0`, `matplotlib==3.10.7`, `pytest==9.1.1`), stdlib `sqlite3`.  
 **Invocation prefix:** Run all commands from the repository root (`./`) with `PYTHONPATH=src:.` (and `MPLCONFIGDIR=/tmp/mplconfig` if plotting).  
-**Integrity rule:** All `experiments/agy_*.py` scripts now default to `--output-dir run/agy_out/reruns` via `experiments/_safe_out.py` and **refuse to overwrite** existing files inside `run/archive_original/` or `run/agy_out/phase{2..7}/`.
+**Integrity rule:** All `experiments/agy_*.py` scripts (including `agy_phase11_gate3_unified.py`) default to `--output-dir run/agy_out/reruns` via `experiments/_safe_out.py` and **refuse to overwrite** existing files inside `run/archive_original/`, `run/agy_out/phase{2..10}/`, or `run/agy_out/phase11_remediation/`.
 
 | Artifact / Suite | Purpose | Exact Reproduce Command | Expected Result |
 |---|---|---|---|
@@ -36,6 +36,9 @@
 | `run/archive_original/submission_demo.json` | Toy resurrection vs crash-after-COMMIT-before-reply demo | See `docs/demo_script.md` (use fresh `--db run/tmp_demo.sqlite`) | `unsafe_live` `4/6` mismatches; `sparse_selective` `0/6`, `max_score_diff=0.0` |
 | `run/archive_original/submission_results.jsonl` | Study B (`1,200` events, `H=240`, `3,000` rows; `AUTHOR-REPORTED`, C2) | `PYTHONPATH=src:. python3 -m experiments.benchmark --config configs/wikipedia_1200.toml` | Wiki med `sv` p95 `~4.0 ms` vs `replay` `~16.9 ms`; MOOC med `replay` wins |
 | `run/archive_original/crash_matrix.json` | `60`-case instrumented crash matrix | `PYTHONPATH=src:. python3 -m experiments.crash_matrix` | `60/60` passed |
+| `run/agy_out/phase11_remediation/sha256.txt` | Unconfounded storage, TGN-A, CSV audit, streaming & Pareto artifacts | `shasum -a 256 -c run/agy_out/phase11_remediation/sha256.txt` | `29/29 OK` |
+| `run/agy_out/cycles_n10/cycles_summary.json` | 10 escalating adversarial cycles (`N+1`–`N+10`), multi-seed `CL-37`, 50k CSV audit | `PYTHONPATH=src:. python3 -m pytest tests/test_cycle_n10.py -q && PYTHONPATH=src:. python3 -m experiments.cycle_n10_eval` | `9 passed`; MOOC `80/612` (`13.07%`) ep-only stale vs `0/612` ext |
+| `run/agy_out/reruns/pending_resolved/` | Deterministic barrier `SIGKILL` (`CL-04`, `CL-44`, zero `time.sleep`) & dual-epoch `CL-38` | `PYTHONPATH=src:. python3 -m experiments.agy_c1_async_commit --output-dir run/agy_out/reruns/pending_resolved` | `CL-04`: `10/10` (`rc=-9`, `0` invalid); `CL-44`: del `4/4`, app `4/4`; `CL-38`: `19,200/19,200` checked, `0` stale |
 | `run/figures_submission/*.png` | Main Pareto figure & repair profile figure | `MPLCONFIGDIR=/tmp/mplconfig PYTHONPATH=src:. python3 -m experiments.report` | Clean PNGs matching `submission_results.jsonl` |
 
 ## Oracle Independence Note

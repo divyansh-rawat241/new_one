@@ -1,0 +1,138 @@
+{
+  "wikipedia": {
+    "global_gen_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 2827.1625089966587,
+      "goodput_median_pred_s": 2871.4411216724266,
+      "goodput_p95_pred_s": 3019.132343269808,
+      "retries_per_pred_mean": 0.01,
+      "retries_per_pred_median": 0.01,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0
+    },
+    "global_gen_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1603.380697534299,
+      "goodput_median_pred_s": 1622.0431891559147,
+      "goodput_p95_pred_s": 1718.0452492746194,
+      "retries_per_pred_mean": 0.02,
+      "retries_per_pred_median": 0.02,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0
+    },
+    "global_gen_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 874.8801874096904,
+      "goodput_median_pred_s": 884.0091962037923,
+      "goodput_p95_pred_s": 916.5590795183812,
+      "retries_per_pred_mean": 0.04,
+      "retries_per_pred_median": 0.04,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0
+    },
+    "per_read_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 2837.8513318123096,
+      "goodput_median_pred_s": 2880.657129731461,
+      "goodput_p95_pred_s": 2973.800916269631,
+      "retries_per_pred_mean": 0.0,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 16,
+      "stale_leaks_epoch1": 0
+    },
+    "per_read_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1619.5653344221355,
+      "goodput_median_pred_s": 1629.4560647091637,
+      "goodput_p95_pred_s": 1694.601018476386,
+      "retries_per_pred_mean": 0.000625,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 31,
+      "stale_leaks_epoch1": 0
+    },
+    "per_read_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 896.7402275650886,
+      "goodput_median_pred_s": 911.0167027676696,
+      "goodput_p95_pred_s": 938.6011034311628,
+      "retries_per_pred_mean": 0.0,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 64,
+      "stale_leaks_epoch1": 0
+    }
+  },
+  "mooc": {
+    "global_gen_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1995.8188164776514,
+      "goodput_median_pred_s": 1678.3430855299334,
+      "goodput_p95_pred_s": 3171.178789675195,
+      "retries_per_pred_mean": 0.01,
+      "retries_per_pred_median": 0.01,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0
+    },
+    "global_gen_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1170.1305485356047,
+      "goodput_median_pred_s": 1041.0404335774879,
+      "goodput_p95_pred_s": 1715.8250805743862,
+      "retries_per_pred_mean": 0.01125,
+      "retries_per_pred_median": 0.02,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0
+    },
+    "global_gen_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 635.6924281788945,
+      "goodput_median_pred_s": 581.6924214062599,
+      "goodput_p95_pred_s": 807.08564608204,
+      "retries_per_pred_mean": 0.0175,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0
+    },
+    "per_read_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1819.3099304781042,
+      "goodput_median_pred_s": 1517.3075779720602,
+      "goodput_p95_pred_s": 2878.0562270546707,
+      "retries_per_pred_mean": 0.005625,
+      "retries_per_pred_median": 0.01,
+      "retry_avoided_total": 7,
+      "stale_leaks_epoch1": 0
+    },
+    "per_read_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1161.6038969761548,
+      "goodput_median_pred_s": 1003.654076114693,
+      "goodput_p95_pred_s": 1712.0146769434757,
+      "retries_per_pred_mean": 0.005,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 11,
+      "stale_leaks_epoch1": 0
+    },
+    "per_read_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 684.2463593545655,
+      "goodput_median_pred_s": 588.6177557524547,
+      "goodput_p95_pred_s": 947.996007804569,
+      "retries_per_pred_mean": 0.005625,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 19,
+      "stale_leaks_epoch1": 0
+    }
+  }
+}

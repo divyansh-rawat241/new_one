@@ -1,0 +1,17 @@
+{
+  "engine": "unified_SQLiteStore_ConcurrentErasureService",
+  "trials": 16,
+  "outcomes": {
+    "old_valid": 8,
+    "new_valid": 8
+  },
+  "return_codes": {
+    "-9": 16
+  },
+  "fault_points": [
+    "before_sql_commit",
+    "after_commit_before_install"
+  ],
+  "invalid_count": 0,
+  "passed": true
+}

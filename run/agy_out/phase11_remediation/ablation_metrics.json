@@ -1,0 +1,660 @@
+{
+  "max_events": 8000,
+  "split": {
+    "train_frac": 0.6,
+    "val_frac": 0.15,
+    "post_frac": 0.25
+  },
+  "shared_hyperparams": {
+    "optimizer": "AdamW",
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "dropout": 0.1,
+    "memory_dim": 32,
+    "time_dim": 16,
+    "hidden_dim": 64,
+    "attn_dim": 32,
+    "num_heads": 4,
+    "tbptt_window": 32,
+    "epochs": 8,
+    "seed": 17,
+    "negative_sampling": "strict_bipartite_item_partition_no_collision",
+    "checkpoint_selection": "best_val_ap_bipartite"
+  },
+  "ablations": [
+    {
+      "label": "wiki_base_p32",
+      "dataset": "wikipedia",
+      "model_id": "tgn-base-wikipedia-f172-p32-m32-h4-s17",
+      "use_attention": false,
+      "raw_feature_dim": 172,
+      "proj_feat_dim": 32,
+      "memory_dim": 32,
+      "time_dim": 16,
+      "hidden_dim": 64,
+      "attn_dim": 32,
+      "num_heads": 4,
+      "dropout": 0.1,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "tbptt_window": 32,
+      "epochs": 8,
+      "seed": 17,
+      "train_events": 4800,
+      "val_events": 1200,
+      "post_events": 2000,
+      "num_nodes": 1637,
+      "params": 36545,
+      "train_elapsed_s": 47.543006125008105,
+      "best_epoch": 5,
+      "best_val_ap_bipartite": 0.952030950335113,
+      "best_val_ap_hist": 0.9423266057922665,
+      "user_hist_neg_frac": 0.23333333333333334,
+      "history": [
+        {
+          "epoch": 1.0,
+          "train_loss": 0.7156059213388652,
+          "val_ap": 0.9377484653851464,
+          "val_ap_hist": 0.9351474941298856,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 2.0,
+          "train_loss": 0.5922817141586711,
+          "val_ap": 0.9477106986868381,
+          "val_ap_hist": 0.9409080534566624,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 3.0,
+          "train_loss": 0.5794939234604196,
+          "val_ap": 0.9516766087023141,
+          "val_ap_hist": 0.9462240802690538,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 4.0,
+          "train_loss": 0.5460777895811558,
+          "val_ap": 0.9496363531754209,
+          "val_ap_hist": 0.9378620395670951,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 5.0,
+          "train_loss": 0.5411307711843892,
+          "val_ap": 0.952030950335113,
+          "val_ap_hist": 0.9423266057922665,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 6.0,
+          "train_loss": 0.537210702708503,
+          "val_ap": 0.94870037073049,
+          "val_ap_hist": 0.9366236467544291,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 7.0,
+          "train_loss": 0.5219971688161036,
+          "val_ap": 0.9492957842418656,
+          "val_ap_hist": 0.9413936758223972,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 8.0,
+          "train_loss": 0.5173280564250876,
+          "val_ap": 0.9509441234754953,
+          "val_ap_hist": 0.941793164174349,
+          "user_hist_neg_frac": 0.23333333333333334
+        }
+      ],
+      "attention_stats": {
+        "use_attention": false
+      },
+      "saved_checkpoint": "run/agy_out/phase11_remediation/models/wiki_base_best.pt"
+    },
+    {
+      "label": "wiki_tgna_4h_p32",
+      "dataset": "wikipedia",
+      "model_id": "tgn-attn-wikipedia-f172-p32-m32-h4-s17",
+      "use_attention": true,
+      "raw_feature_dim": 172,
+      "proj_feat_dim": 32,
+      "memory_dim": 32,
+      "time_dim": 16,
+      "hidden_dim": 64,
+      "attn_dim": 32,
+      "num_heads": 4,
+      "dropout": 0.1,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "tbptt_window": 32,
+      "epochs": 8,
+      "seed": 17,
+      "train_events": 4800,
+      "val_events": 1200,
+      "post_events": 2000,
+      "num_nodes": 1637,
+      "params": 43361,
+      "train_elapsed_s": 72.9241805000056,
+      "best_epoch": 8,
+      "best_val_ap_bipartite": 0.9527878679472912,
+      "best_val_ap_hist": 0.9470841119437539,
+      "user_hist_neg_frac": 0.23333333333333334,
+      "history": [
+        {
+          "epoch": 1.0,
+          "train_loss": 0.6954281309903065,
+          "val_ap": 0.9359325999877725,
+          "val_ap_hist": 0.9340693169460044,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 2.0,
+          "train_loss": 0.6073702054321923,
+          "val_ap": 0.9420664140922745,
+          "val_ap_hist": 0.9415352196794424,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 3.0,
+          "train_loss": 0.6018925414586132,
+          "val_ap": 0.9405308171354348,
+          "val_ap_hist": 0.9407369803978427,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 4.0,
+          "train_loss": 0.5862103883020123,
+          "val_ap": 0.9461381783152765,
+          "val_ap_hist": 0.943054431415582,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 5.0,
+          "train_loss": 0.5662529766702391,
+          "val_ap": 0.9479118884176219,
+          "val_ap_hist": 0.9451676437173678,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 6.0,
+          "train_loss": 0.5648369303971988,
+          "val_ap": 0.9495249058975734,
+          "val_ap_hist": 0.9462555842146982,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 7.0,
+          "train_loss": 0.5573813203956888,
+          "val_ap": 0.9488599064067046,
+          "val_ap_hist": 0.9439113674193529,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 8.0,
+          "train_loss": 0.5609452418056313,
+          "val_ap": 0.9527878679472912,
+          "val_ap_hist": 0.9470841119437539,
+          "user_hist_neg_frac": 0.23333333333333334
+        }
+      ],
+      "attention_stats": {
+        "use_attention": true,
+        "samples_deg_ge_2": 505,
+        "uniform_entropy_mean": 1.5093757806183128,
+        "head_avg_entropy_mean": 1.3620298245165607,
+        "head_avg_entropy_ratio_to_uniform": 0.9023795412687806,
+        "per_head_entropy_mean": [
+          0.9735889280565304,
+          1.4524022667714864,
+          0.7548107098905302,
+          1.4143120638214715
+        ],
+        "per_head_entropy_ratio_to_uniform": [
+          0.6450275276430509,
+          0.9622535921283385,
+          0.5000813711091373,
+          0.9370178599540675
+        ],
+        "per_head_max_weight_p50": 0.7580875158309937,
+        "per_head_max_weight_p90": 0.9857487797737121,
+        "per_head_max_weight_max": 0.9999971389770508,
+        "top1_avg_weight_concentration_over_uniform": 1.8820586126629668,
+        "avg_weight_spread_mean": 0.29090384815884107,
+        "avg_weight_spread_p90": 0.48656253814697265
+      },
+      "saved_checkpoint": "run/agy_out/phase11_remediation/models/wiki_tgna_best.pt"
+    },
+    {
+      "label": "wiki_tgna_4h_p8",
+      "dataset": "wikipedia",
+      "model_id": "tgn-attn-wikipedia-f172-p8-m32-h4-s17",
+      "use_attention": true,
+      "raw_feature_dim": 172,
+      "proj_feat_dim": 8,
+      "memory_dim": 32,
+      "time_dim": 16,
+      "hidden_dim": 64,
+      "attn_dim": 32,
+      "num_heads": 4,
+      "dropout": 0.1,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "tbptt_window": 32,
+      "epochs": 8,
+      "seed": 17,
+      "train_events": 4800,
+      "val_events": 1200,
+      "post_events": 2000,
+      "num_nodes": 1637,
+      "params": 35321,
+      "train_elapsed_s": 72.27039066700672,
+      "best_epoch": 7,
+      "best_val_ap_bipartite": 0.9534335452816758,
+      "best_val_ap_hist": 0.9480366892545445,
+      "user_hist_neg_frac": 0.23333333333333334,
+      "history": [
+        {
+          "epoch": 1.0,
+          "train_loss": 0.708930360681552,
+          "val_ap": 0.9393084067387353,
+          "val_ap_hist": 0.9354252514106192,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 2.0,
+          "train_loss": 0.6004614252734427,
+          "val_ap": 0.9455449572246967,
+          "val_ap_hist": 0.9422280900455547,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 3.0,
+          "train_loss": 0.5947257625868587,
+          "val_ap": 0.9437502544899342,
+          "val_ap_hist": 0.9410687575073444,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 4.0,
+          "train_loss": 0.5796129882813208,
+          "val_ap": 0.9486563670791223,
+          "val_ap_hist": 0.9434403666188401,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 5.0,
+          "train_loss": 0.5644204047285711,
+          "val_ap": 0.949075568386609,
+          "val_ap_hist": 0.943139422921238,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 6.0,
+          "train_loss": 0.5624882870188563,
+          "val_ap": 0.9465173447935106,
+          "val_ap_hist": 0.9411294567439895,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 7.0,
+          "train_loss": 0.5557518851304742,
+          "val_ap": 0.9534335452816758,
+          "val_ap_hist": 0.9480366892545445,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 8.0,
+          "train_loss": 0.5630854988469916,
+          "val_ap": 0.9530496063304671,
+          "val_ap_hist": 0.9475206949509696,
+          "user_hist_neg_frac": 0.23333333333333334
+        }
+      ],
+      "attention_stats": {
+        "use_attention": true,
+        "samples_deg_ge_2": 505,
+        "uniform_entropy_mean": 1.5093757806183128,
+        "head_avg_entropy_mean": 1.4024867154584073,
+        "head_avg_entropy_ratio_to_uniform": 0.9291832646763958,
+        "per_head_entropy_mean": [
+          0.7086884331256083,
+          1.450444800664883,
+          1.4864862379461232,
+          1.4753323068713198
+        ],
+        "per_head_entropy_ratio_to_uniform": [
+          0.46952418491523396,
+          0.9609567208443686,
+          0.9848350934431895,
+          0.9774453292651568
+        ],
+        "per_head_max_weight_p50": 0.7768489718437195,
+        "per_head_max_weight_p90": 0.9978449940681458,
+        "per_head_max_weight_max": 0.9999980926513672,
+        "top1_avg_weight_concentration_over_uniform": 1.7598556040537239,
+        "avg_weight_spread_mean": 0.23903076716578833,
+        "avg_weight_spread_p90": 0.4336647272109985
+      },
+      "saved_checkpoint": "run/agy_out/phase11_remediation/models/wiki_tgna_p8_best.pt"
+    },
+    {
+      "label": "wiki_tgna_4h_trunc8_p32",
+      "dataset": "wikipedia",
+      "model_id": "tgn-attn-wikipedia-f8-p32-m32-h4-s17",
+      "use_attention": true,
+      "raw_feature_dim": 8,
+      "proj_feat_dim": 32,
+      "memory_dim": 32,
+      "time_dim": 16,
+      "hidden_dim": 64,
+      "attn_dim": 32,
+      "num_heads": 4,
+      "dropout": 0.1,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "tbptt_window": 32,
+      "epochs": 8,
+      "seed": 17,
+      "train_events": 4800,
+      "val_events": 1200,
+      "post_events": 2000,
+      "num_nodes": 1637,
+      "params": 38113,
+      "train_elapsed_s": 70.38879562499642,
+      "best_epoch": 8,
+      "best_val_ap_bipartite": 0.9514416059552184,
+      "best_val_ap_hist": 0.9472221362661666,
+      "user_hist_neg_frac": 0.23333333333333334,
+      "history": [
+        {
+          "epoch": 1.0,
+          "train_loss": 0.7222243687287361,
+          "val_ap": 0.9338768445628058,
+          "val_ap_hist": 0.9329220320970106,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 2.0,
+          "train_loss": 0.6243124779038044,
+          "val_ap": 0.94015282166965,
+          "val_ap_hist": 0.9373159366155434,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 3.0,
+          "train_loss": 0.6096239210982458,
+          "val_ap": 0.9382389785286191,
+          "val_ap_hist": 0.9376764529653654,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 4.0,
+          "train_loss": 0.5921510603104737,
+          "val_ap": 0.9481142144823955,
+          "val_ap_hist": 0.9453057750062971,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 5.0,
+          "train_loss": 0.5811308861853892,
+          "val_ap": 0.9430846162200229,
+          "val_ap_hist": 0.9412418245433173,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 6.0,
+          "train_loss": 0.5717481757596033,
+          "val_ap": 0.9484015417530918,
+          "val_ap_hist": 0.9452433092689303,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 7.0,
+          "train_loss": 0.5653610043076333,
+          "val_ap": 0.950200485755921,
+          "val_ap_hist": 0.9474793931743375,
+          "user_hist_neg_frac": 0.23333333333333334
+        },
+        {
+          "epoch": 8.0,
+          "train_loss": 0.562388030265732,
+          "val_ap": 0.9514416059552184,
+          "val_ap_hist": 0.9472221362661666,
+          "user_hist_neg_frac": 0.23333333333333334
+        }
+      ],
+      "attention_stats": {
+        "use_attention": true,
+        "samples_deg_ge_2": 505,
+        "uniform_entropy_mean": 1.5093757806183128,
+        "head_avg_entropy_mean": 1.395617389560926,
+        "head_avg_entropy_ratio_to_uniform": 0.9246321608454683,
+        "per_head_entropy_mean": [
+          0.4321582990057622,
+          1.3605346689719966,
+          1.3862225940321933,
+          1.0042406472312932
+        ],
+        "per_head_entropy_ratio_to_uniform": [
+          0.28631590923549166,
+          0.9013889625383126,
+          0.9184078688902308,
+          0.6653350743576315
+        ],
+        "per_head_max_weight_p50": 0.9458637237548828,
+        "per_head_max_weight_p90": 0.9998517036437988,
+        "per_head_max_weight_max": 0.9999998807907104,
+        "top1_avg_weight_concentration_over_uniform": 1.7661213270213345,
+        "avg_weight_spread_mean": 0.2499978508689616,
+        "avg_weight_spread_p90": 0.4281065821647645
+      },
+      "saved_checkpoint": "run/agy_out/phase11_remediation/models/wiki_tgna_trunc8_best.pt"
+    },
+    {
+      "label": "mooc_base_p32",
+      "dataset": "mooc",
+      "model_id": "tgn-base-mooc-f4-p32-m32-h4-s17",
+      "use_attention": false,
+      "raw_feature_dim": 4,
+      "proj_feat_dim": 32,
+      "memory_dim": 32,
+      "time_dim": 16,
+      "hidden_dim": 64,
+      "attn_dim": 32,
+      "num_heads": 4,
+      "dropout": 0.1,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "tbptt_window": 32,
+      "epochs": 8,
+      "seed": 17,
+      "train_events": 4800,
+      "val_events": 1200,
+      "post_events": 2000,
+      "num_nodes": 744,
+      "params": 31169,
+      "train_elapsed_s": 47.72206487499352,
+      "best_epoch": 7,
+      "best_val_ap_bipartite": 0.8156805612683496,
+      "best_val_ap_hist": 0.6658054956979682,
+      "user_hist_neg_frac": 0.9141666666666667,
+      "history": [
+        {
+          "epoch": 1.0,
+          "train_loss": 1.2166585984391471,
+          "val_ap": 0.663886434016268,
+          "val_ap_hist": 0.47289370950225607,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 2.0,
+          "train_loss": 1.1527050243100772,
+          "val_ap": 0.7069904774846657,
+          "val_ap_hist": 0.5095185910451753,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 3.0,
+          "train_loss": 1.1008368694595994,
+          "val_ap": 0.7512219588765813,
+          "val_ap_hist": 0.6238196635141616,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 4.0,
+          "train_loss": 1.060562776385923,
+          "val_ap": 0.7589906078313354,
+          "val_ap_hist": 0.6402339555374913,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 5.0,
+          "train_loss": 1.0094684630145396,
+          "val_ap": 0.7178769148072749,
+          "val_ap_hist": 0.546132589536816,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 6.0,
+          "train_loss": 1.0500074118134217,
+          "val_ap": 0.7509042260268585,
+          "val_ap_hist": 0.6032727094409327,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 7.0,
+          "train_loss": 1.019195236487285,
+          "val_ap": 0.8156805612683496,
+          "val_ap_hist": 0.6658054956979682,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 8.0,
+          "train_loss": 0.9207421007934318,
+          "val_ap": 0.8104451018793375,
+          "val_ap_hist": 0.6369748193972927,
+          "user_hist_neg_frac": 0.9141666666666667
+        }
+      ],
+      "attention_stats": {
+        "use_attention": false
+      },
+      "saved_checkpoint": "run/agy_out/phase11_remediation/models/mooc_base_best.pt"
+    },
+    {
+      "label": "mooc_tgna_4h_p32",
+      "dataset": "mooc",
+      "model_id": "tgn-attn-mooc-f4-p32-m32-h4-s17",
+      "use_attention": true,
+      "raw_feature_dim": 4,
+      "proj_feat_dim": 32,
+      "memory_dim": 32,
+      "time_dim": 16,
+      "hidden_dim": 64,
+      "attn_dim": 32,
+      "num_heads": 4,
+      "dropout": 0.1,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "tbptt_window": 32,
+      "epochs": 8,
+      "seed": 17,
+      "train_events": 4800,
+      "val_events": 1200,
+      "post_events": 2000,
+      "num_nodes": 744,
+      "params": 37985,
+      "train_elapsed_s": 76.04231404099846,
+      "best_epoch": 5,
+      "best_val_ap_bipartite": 0.776909856410481,
+      "best_val_ap_hist": 0.6197545878519563,
+      "user_hist_neg_frac": 0.9141666666666667,
+      "history": [
+        {
+          "epoch": 1.0,
+          "train_loss": 1.1963463429128751,
+          "val_ap": 0.6578555865421084,
+          "val_ap_hist": 0.5087166587300888,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 2.0,
+          "train_loss": 1.1632397434224064,
+          "val_ap": 0.687833707297546,
+          "val_ap_hist": 0.5241733860055273,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 3.0,
+          "train_loss": 1.1221405092044734,
+          "val_ap": 0.7043857091815016,
+          "val_ap_hist": 0.5401741336066761,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 4.0,
+          "train_loss": 1.0578225302568172,
+          "val_ap": 0.7340123607957889,
+          "val_ap_hist": 0.589446977919663,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 5.0,
+          "train_loss": 1.087613360239969,
+          "val_ap": 0.776909856410481,
+          "val_ap_hist": 0.6197545878519563,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 6.0,
+          "train_loss": 1.0413744347098206,
+          "val_ap": 0.689942805762113,
+          "val_ap_hist": 0.5608553953457825,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 7.0,
+          "train_loss": 1.104821013037969,
+          "val_ap": 0.7020246569957131,
+          "val_ap_hist": 0.5955647625064148,
+          "user_hist_neg_frac": 0.9141666666666667
+        },
+        {
+          "epoch": 8.0,
+          "train_loss": 1.0681462262186687,
+          "val_ap": 0.7493740981404498,
+          "val_ap_hist": 0.6132371199076848,
+          "user_hist_neg_frac": 0.9141666666666667
+        }
+      ],
+      "attention_stats": {
+        "use_attention": true,
+        "samples_deg_ge_2": 566,
+        "uniform_entropy_mean": 1.552807579641526,
+        "head_avg_entropy_mean": 1.4119910168142285,
+        "head_avg_entropy_ratio_to_uniform": 0.9093148663920061,
+        "per_head_entropy_mean": [
+          1.1447033014464398,
+          1.0013861940046953,
+          0.8348380697558818,
+          1.3145084230328448
+        ],
+        "per_head_entropy_ratio_to_uniform": [
+          0.7371829687427858,
+          0.6448874974166926,
+          0.5376313721682172,
+          0.8465365833262523
+        ],
+        "per_head_max_weight_p50": 0.7415642142295837,
+        "per_head_max_weight_p90": 0.9989545345306396,
+        "per_head_max_weight_max": 1.0,
+        "top1_avg_weight_concentration_over_uniform": 1.8203268806209834,
+        "avg_weight_spread_mean": 0.2609004443741729,
+        "avg_weight_spread_p90": 0.4941657781600952
+      },
+      "saved_checkpoint": "run/agy_out/phase11_remediation/models/mooc_tgna_best.pt"
+    }
+  ]
+}

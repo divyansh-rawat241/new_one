@@ -1,0 +1,56 @@
+{
+  "matched_wiki_1200": {
+    "file": "run/agy_out/phase11_remediation/storage/matched_wiki_1200.jsonl",
+    "total_rows": 1500,
+    "budget_violations": 0,
+    "total_mismatches": 0,
+    "max_score_diff": 0.0,
+    "passed": true,
+    "issues": []
+  },
+  "matched_mooc_1200": {
+    "file": "run/agy_out/phase11_remediation/storage/matched_mooc_1200.jsonl",
+    "total_rows": 1500,
+    "budget_violations": 0,
+    "total_mismatches": 0,
+    "max_score_diff": 0.0,
+    "passed": true,
+    "issues": []
+  },
+  "density_ablation_wiki_ckpt20": {
+    "file": "run/agy_out/phase11_remediation/storage/density_ablation_wiki_ckpt20.jsonl",
+    "total_rows": 400,
+    "budget_violations": 0,
+    "total_mismatches": 0,
+    "max_score_diff": 0.0,
+    "passed": true,
+    "issues": []
+  },
+  "density_ablation_mooc_ckpt20": {
+    "file": "run/agy_out/phase11_remediation/storage/density_ablation_mooc_ckpt20.jsonl",
+    "total_rows": 400,
+    "budget_violations": 0,
+    "total_mismatches": 0,
+    "max_score_diff": 0.0,
+    "passed": true,
+    "issues": []
+  },
+  "sequential_wiki_med": {
+    "file": "run/agy_out/phase11_remediation/storage/sequential_wiki_med.jsonl",
+    "total_rows": 150,
+    "budget_violations": 0,
+    "total_mismatches": 0,
+    "max_score_diff": 0.0,
+    "passed": true,
+    "issues": []
+  },
+  "sequential_mooc_med": {
+    "file": "run/agy_out/phase11_remediation/storage/sequential_mooc_med.jsonl",
+    "total_rows": 150,
+    "budget_violations": 0,
+    "total_mismatches": 0,
+    "max_score_diff": 0.0,
+    "passed": true,
+    "issues": []
+  }
+}

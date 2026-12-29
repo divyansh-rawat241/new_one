@@ -1,0 +1,78 @@
+{
+  "cycle": "N -> N+1",
+  "project": "DP — Exact Event Erasure in Frozen TGNs Under Budget B",
+  "archive_original_integrity": "12/12 OK (run/agy_out/original_sha256.txt)",
+  "subagent_passes_run": [
+    "Pass 1: Categorizer (17 line-cited items)",
+    "Pass 2: Benchmarker (strict <3 gate: 1 ACCEPT, 6 REJECT before patches)",
+    "Pass 3: Critic (engine split, receipt DoS, unseeded RNG, eval caveats)"
+  ],
+  "patches_landed_this_cycle": [
+    {
+      "id": "P1-RECEIPT-EVICT",
+      "tag": "[Correctness]",
+      "files": ["src/erasure/store.py", "src/erasure/service.py", "src/erasure/concurrency.py"],
+      "fix": "Shared SQLiteStore.evict_oldest_receipts_for_budget(); ErasureService.delete() drops optional head manifest and evicts oldest unexpired receipts FIFO (tombstones retained for I6) without bloating receipt fallback_reason before budget check.",
+      "verified_by": "tests/test_cycle_diverse.py::test_class_b_receipt_flood_under_tight_budget_no_livelock"
+    },
+    {
+      "id": "P1-CROSS-ENGINE-RECEIPT",
+      "tag": "[Unification]",
+      "files": ["src/erasure/store.py"],
+      "fix": "find_receipt_for_deleted_event_id() now matches status IN ('deleted', 'committed'), closing ConcurrentErasureService -> ErasureService lookup mismatch.",
+      "verified_by": "tests/test_cycle_diverse.py::test_class_c_cross_engine_receipt_status_roundtrip"
+    },
+    {
+      "id": "P1-RETRY-TTL-COMPAT",
+      "tag": "[Correctness]",
+      "files": ["src/erasure/store.py"],
+      "fix": "verify_compatibility() now checks state.retry_ttl_epochs != config.retry_ttl_epochs (config_hash() left unchanged to preserve compatibility with existing archived .sqlite demos; versioned migration logged as next blocker).",
+      "verified_by": "tests/test_cycle_diverse.py::test_class_d_retry_ttl_epochs_config_mismatch_rejected"
+    },
+    {
+      "id": "P1-ATTN-MODEL-CHECK",
+      "tag": "[Correctness]",
+      "files": ["src/erasure/concurrency.py"],
+      "fix": "_validate_attn_against_view() now validates active_view.model_hash != read_set.model_id (rejecting cross-model stale AttnReadSet replays with cause ('config',)).",
+      "verified_by": "tests/test_cycle_diverse.py::test_class_e_cross_model_attn_read_set_rejected"
+    },
+    {
+      "id": "P1-PHASE10-SEED",
+      "tag": "[Correctness]",
+      "files": ["tests/test_agy_phase10.py"],
+      "fix": "Added configure_deterministic_cpu(seed=17, num_threads=1) to test_tgna_atomic_node_erasure_matches_never_saw_node_replay and removed 3 unused imports.",
+      "verified_by": "tests/test_cycle_diverse.py::test_class_g_rng_isolation_and_nosql_transfer_sim (3 fresh PYTHONHASHSEED subprocesses)"
+    }
+  ],
+  "diverse_test_classes_added": [
+    "Class A: Metamorphic order invariance (del A->B == del B->A == del [A,B]) across 5 policies",
+    "Class B: Receipt-flood boundary fuzz (40 deletes at tight B=2048)",
+    "Class C: Cross-engine schema round-trip (ConcurrentErasureService -> ErasureService)",
+    "Class D: Schema config-mutation persistence (retry_ttl_epochs mismatch)",
+    "Class E: Cross-model stale AttnReadSet replay rejection",
+    "Class F: SQLite trigger fault-injection (RAISE(ABORT) mid-commit rollback atomicity)",
+    "Class G: Subprocess PYTHONHASHSEED isolation + bounded NoSQL ADAPT/REJECT simulation"
+  ],
+  "verification_run": "PYTHONPATH=src:. python3 -m pytest tests/test_cycle_diverse.py tests/test_store_budget.py tests/test_replay_service.py tests/test_agy_phase10.py tests/test_gate0_regressions.py tests/test_gate2_unified.py -q -> 50 passed in 7.59s",
+  "benchmarker_scores_pre_vs_post_note": {
+    "p0_dense_journal": {"pre": [5, 4, 4, 4], "status": "ALREADY_PATCHED_IN_HEAD + metamorphic invariance verified"},
+    "p1_receipt_budget_b": {"pre": [3, 2, 3, 4], "post_target": "F raised via Class B flood test; remaining: ConcurrentErasureService.append() eviction & delete_with_cas fallback_reason rewrite"},
+    "p1_test_phase10_rng": {"pre": [2, 3, 2, 4], "post_target": "Fixed line 91 + 3-subprocess PYTHONHASHSEED verified"},
+    "engine_unification": {"pre": [3, 3, 2, 4], "open": "anchor_cut rollover in ConcurrentErasureService.append() (157x slowdown), edge_type in _score_kernel_with_proxy/_sha_nbrs, retry_ttl_epochs in config_hash() v2, journal_index_enabled kwarg, initialize_* validate_append_event()"},
+    "deconfounded_eval": {"pre": [3, 3, 2, 4], "open": "50k+ ProperFrozenTGNKernel CSV slice (wiki<=65588, mooc<=411749), matched ci & anchor_rollover_chunk in benchmark.py, eliminate time.sleep in CL-04, multi-trial CIs for CL-38"},
+    "nosql_transfer": {"pre": [0, 0, 2, 1], "post_target": "Bounded ADAPT/ADAPT/REJECT sim landed in test_cycle_diverse.py::test_class_g"},
+    "novelty_tightening": {"pre": [4, 4, 2, 4], "open": "multi-seed (>=3) CL-37 + tau Pareto, Brier/BCE/rank-flip metrics, 1 unipartite non-bipartite stress graph"}
+  },
+  "open_blockers": [
+    "B-01 [Unification]: Implement anchor_cut rollover + incremental dirty-shard manifest writes in ConcurrentErasureService.append() (fixes 157x append slowdown reported in [UNVERIFIED] long_horizon_streaming.json).",
+    "B-02 [Correctness]: Forward edge_type in _score_kernel_with_proxy(), canonical_nbr_token(), _sha_nbrs(), NeighborEntry.to_comparable_tuple(), and all_recent_neighbors(); check config_hash + query_feat_digest inside _validate_attn_against_view().",
+    "B-03 [Correctness]: Call store.evict_oldest_receipts_for_budget() inside ConcurrentErasureService.append() and rewrite fallback_reason in delete_with_cas() on head drop; add journal_entries.epoch validation or prune pre-gap dead rows on dense_journal fallback.",
+    "B-04 [Eval-Rigor]: Fix bipartite negative sampling in experiments/agy_phase10_proper_tgn.py:266 and PyG fallback src/erasure/tgn.py:855; eliminate time.sleep in agy_c1_async_commit.py:82 and agy_phase11_gate3_unified.py:136; align Conclusion stale numbers in docs/manuscript.md:293 with Abstract/Table 1.",
+    "B-05 [Eval-Rigor]: Run 50k+ event local CSV streaming benchmark (data/wikipedia.csv <= 65,588 complete rows; data/mooc.csv <= 411,749) with ProperFrozenTGNKernel and multi-seed CL-37 (>=3 seeds, Brier/BCE/rank-flip)."
+  ],
+  "next_falsifiable_check": "Implement anchor_cut rollover in ConcurrentErasureService.append() and run a 12,000-event streaming property test asserting append_p50_late_ms / append_p50_early_ms < 3.0 AND 0 oracle digest mismatches at 12 checkpoints (fails if ratio >= 3.0 or any mismatch > 0).",
+  "unverified_items": [
+    "[UNVERIFIED] Raw JSON/JSONL metrics inside run/agy_out/phase11_remediation/ (cited in subagents & docs/manuscript.md, not re-executed in this cycle).",
+    "[UNVERIFIED] Whether run_3_2b_real_sigkill_tgna blind sleep straddles SQLite COMMIT vs pre/post-call on this machine."
+  ]
+}

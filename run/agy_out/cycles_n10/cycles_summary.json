@@ -1,0 +1,105 @@
+{
+  "run_id": "cycles_n10",
+  "scope": "Single-host SQLite WAL + synchronous=FULL process-crash model for post-deployment serving state in frozen TGNs. Does not claim physical erasure, legal compliance, training-weight unlearning, multi-host safety, continuous training, or GPU/Linux determinism.",
+  "original_sha256_check": "12/12 OK",
+  "agy_oracle_imports": ["__future__", "hashlib", "json", "numpy", "struct", "typing"],
+  "full_pytest": {
+    "command": "PYTHONPATH=src:. python3 -m pytest tests/ -q",
+    "passed": 169,
+    "failed": 0,
+    "duration_s": 108.65
+  },
+  "cycles": [
+    {
+      "cycle": "N+1",
+      "test_class": "Long-horizon streaming latency & anchor rollover scalability",
+      "files_patched": ["src/erasure/store.py", "src/erasure/concurrency.py", "src/erasure/service.py"],
+      "bug_found": "SQLiteStore.measure_budget() executed full-table scans over events (including LENGTH(feature_blob)) and incidence on every internal hot budget check, even though common_event_bytes and common_incidence_bytes are excluded from total_repair_bytes.",
+      "fix": "Added include_common_bytes: bool = True parameter to measure_budget() and passed include_common_bytes=False in enforce_budget(), evict_oldest_receipts_for_budget(), logical_repair_bytes(), append(), delete(), and delete_with_cas().",
+      "verification": "tests/test_cycle_n10.py::test_n1_long_horizon_streaming_rollover_flat_latency — 1,500 172-dim appends at H=120: early_p50=0.262ms, late_p50=0.264ms, ratio=1.00x, anchor_cut=1400, bitwise match vs agy_oracle.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+2",
+      "test_class": "Metamorphic edge_type-relabeling mutation invariance",
+      "files_patched": ["src/erasure/store.py", "src/erasure/concurrency.py"],
+      "bug_found": "SQLiteStore.all_recent_neighbors() lacked an edge_type filter parameter; canonical_nbr_token() skipped encoding edge_type when edge_types is None, producing different hashes for omitted vs explicit 'all'.",
+      "fix": "Added keyword-only edge_type: str = 'all' to all_recent_neighbors(); encoded edge_type unconditionally in canonical_nbr_token().",
+      "verification": "tests/test_cycle_n10.py::test_n2_metamorphic_edge_type_relabeling_invalidates_tokens_and_queries — omitted == explicit 'all', flipped labels mutate canonical_nbr_token, to_comparable_tuple, and _sha_nbrs.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+3",
+      "test_class": "Adversarial forged/mutated AttnReadSet & feature-dim safety",
+      "files_patched": ["src/erasure/tgn_attn.py", "src/erasure/concurrency.py"],
+      "bug_found": "_validate_attn_against_view() omitted config_hash and query_feat_digest checks and silently accepted forged empty node_tokens/nbr_tokens dicts; ProperFrozenTGNKernel._fit_raw_feat() had no opt-in strict_feature_dim check.",
+      "fix": "Added optional config_hash field to AttnReadSet (passed from ConcurrentErasureService), strict_feature_dim flag to ProperFrozenTGNKernel, and fail-closed validation of config_hash, query_feat_digest, and required source/destination keys in node_tokens and nbr_tokens.",
+      "verification": "tests/test_cycle_n10.py::test_n3_forged_attn_read_set_and_strict_feature_dim.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+4",
+      "test_class": "Interleaved append+delete receipt-flood fuzz under tight B",
+      "files_patched": ["src/erasure/concurrency.py"],
+      "bug_found": "append() dropped head_manifest_id before evicting stale receipts on budget overflow; delete_with_cas() dropped head_manifest_id and set replay_on_restart=1 without updating receipt fallback_reason='budget_replay_on_restart'.",
+      "fix": "Evicted oldest receipts before dropping head_manifest_id in append(); rewrote receipt fallback_reason='budget_replay_on_restart' (reverting if longer string tips over tight B) in delete_with_cas().",
+      "verification": "tests/test_cycle_n10.py::test_n4_interleaved_append_delete_receipt_flood_tight_budget — 25 interleaved steps at B=1800, zero livelock, budget invariant holds every step.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+5",
+      "test_class": "SQLite fault-injection tampering of journal_entries.epoch/timestamp",
+      "files_patched": ["src/erasure/journal.py"],
+      "bug_found": "plan_dense_journal_repair() did not validate journal_entries.epoch against [0, active_epoch] or post_src/post_dst last_timestamp against event.timestamp.",
+      "fix": "Added epoch and post-event timestamp validation in plan_dense_journal_repair() triggering clean full-replay fallback ('journal_corrupt_epoch' / 'journal_corrupt_timestamp').",
+      "verification": "tests/test_cycle_n10.py::test_n5_journal_epoch_and_timestamp_tampering_falls_back_cleanly — exact match vs clean replay reference despite tampered epoch=999.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+6",
+      "test_class": "Partition-invariant bipartite negative-sampling property test",
+      "files_patched": ["src/erasure/tgn.py"],
+      "bug_found": "_split_stream() probe generation called sample_bipartite_negative() without positive_dsts_at_t, allowing simultaneous positive destinations to be sampled as false negative probes.",
+      "fix": "Built pos_by_src_ts from prefix_events + post_events and passed pos_by_src_ts.get((ev.source, ev.timestamp)) in _split_stream().",
+      "verification": "tests/test_cycle_n10.py::test_n6_bipartite_negative_sampling_partition_invariant — 500 draws + exhausted-pool ValueError + simultaneous-timestamp collision test.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+7",
+      "test_class": "Cross-document numeric consistency & benchmark de-confounding",
+      "files_patched": ["docs/manuscript.md", "experiments/benchmark.py"],
+      "bug_found": "docs/manuscript.md Section 10 Conclusion retained stale numbers (4.18x, 49.2%, 16/16 async) contradicting Abstract/CL-04/CL-06/CL-07; benchmark.py defaulted randomize_policy_order=False.",
+      "fix": "Reconciled Conclusion to 20/20 CL-04, 16/16 CL-44, 4.06x/4.75x CL-06, 48.8% CL-07; defaulted randomize_policy_order=True and added match_checkpoint_interval flag in benchmark.py.",
+      "verification": "tests/test_cycle_n10.py::test_n7_manuscript_conclusion_consistency_and_benchmark_defaults.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+8",
+      "test_class": "Malformed/boundary negative-input initialization matrix",
+      "files_patched": ["src/erasure/store.py"],
+      "bug_found": "SQLiteStore.initialize_store() did not reject self-loops, out-of-bounds node IDs, feature_dim mismatches, or non-strict (timestamp, event_id) order in prefix_events.",
+      "fix": "Added config bounds checks and strict prefix-event validation (self-loop, node bounds, feature_dim, strict (timestamp, event_id) ordering) inside initialize_store().",
+      "verification": "tests/test_cycle_n10.py::test_n8_initialize_store_rejects_malformed_inputs — 6 negative-input cases (ServiceConfig neg_budget + 5 initialize_store cases).",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+9",
+      "test_class": "Cross-engine differential state-machine fuzzing",
+      "files_patched": [],
+      "bug_found": "None — 100 interleaved ops (44 appends, 32 deletes, 12 predicts, 12 full restarts) matched bitwise across ErasureService, ConcurrentErasureService, and standalone agy_oracle.",
+      "fix": "No patch needed.",
+      "verification": "tests/test_cycle_n10.py::test_n9_cross_engine_differential_fuzz_vs_oracle.",
+      "status": "PASS"
+    },
+    {
+      "cycle": "N+10",
+      "test_class": "Multi-seed CL-37 (Brier/BCE/rank flips) + 50k local CSV audit & real 2k stream",
+      "files_patched": ["experiments/cycle_n10_eval.py"],
+      "bug_found": "Reproduced topology-dependent stale leak on MOOC across all 3 seeds (80/612 = 13.07% endpoint-only stale vs 0/612 extended AttnReadSet; |brier_delta| <= 1.67e-6, |bce_delta| <= 3.38e-6, 0 rank flips). Sparse Wikipedia 600-event slice had 0/1,680 stale leaks.",
+      "fix": "Recorded exact multi-seed evidence and 50k CSV audit in run/agy_out/cycles_n10/n10_eval.json.",
+      "verification": "experiments/cycle_n10_eval.py (exit 0) + full pytest tests/ -q (169 passed in 108.65s).",
+      "status": "PASS"
+    }
+  ],
+  "n10_eval_path": "run/agy_out/cycles_n10/n10_eval.json"
+}

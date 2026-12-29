@@ -1,0 +1,31 @@
+{
+  "wikipedia": {
+    "path": "data/wikipedia.csv",
+    "header_excluded": true,
+    "complete_events": 65588,
+    "skipped_malformed_rows": 1,
+    "malformed_details": [
+      {
+        "row": 65589,
+        "feat_len": 96
+      }
+    ],
+    "unique_users": 4665,
+    "unique_items": 847,
+    "feature_dim": 172,
+    "t_min": 0.0,
+    "t_max": 1159814.0
+  },
+  "mooc": {
+    "path": "data/mooc.csv",
+    "header_excluded": true,
+    "complete_events": 411749,
+    "skipped_malformed_rows": 0,
+    "malformed_details": [],
+    "unique_users": 7047,
+    "unique_items": 97,
+    "feature_dim": 4,
+    "t_min": 0.0,
+    "t_max": 2572086.0
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "engine": "unified_SQLiteStore_ConcurrentErasureService",
+  "trials": 20,
+  "outcomes": {
+    "old_valid": 8,
+    "new_valid": 12
+  },
+  "invalid_count": 0,
+  "passed": true
+}

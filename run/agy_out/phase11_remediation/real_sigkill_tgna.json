@@ -1,0 +1,14 @@
+{
+  "trials_per_op": 8,
+  "all_sigkill_rc_neg9": true,
+  "delete_outcomes": {
+    "old_valid": 3,
+    "new_valid": 5
+  },
+  "append_outcomes": {
+    "old_valid": 3,
+    "new_valid": 5
+  },
+  "invalid_count": 0,
+  "passed": true
+}

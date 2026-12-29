@@ -1,0 +1,36 @@
+{
+  "wikipedia": {
+    "stream_events_loaded": 12000,
+    "post_events_ingested": 11280,
+    "num_nodes": 2022,
+    "feature_dim": 172,
+    "total_elapsed_s": 1010.2254329169955,
+    "append_p50_early_ms": 1.6209374953177758,
+    "append_p50_mid_ms": 61.578958499012515,
+    "append_p50_late_ms": 255.08637500024633,
+    "delete_p50_ms": 108.23016600625124,
+    "delete_p95_ms": 361.04237499966985,
+    "wal_peak_before_ckpt_bytes": 4239512,
+    "wal_max_after_truncate_bytes": 0,
+    "final_pinned_view_bytes": 18265898,
+    "peak_rss_mb": 328.078125,
+    "containment_clean": true
+  },
+  "mooc": {
+    "stream_events_loaded": 12000,
+    "post_events_ingested": 11280,
+    "num_nodes": 1016,
+    "feature_dim": 4,
+    "total_elapsed_s": 238.37743237499672,
+    "append_p50_early_ms": 0.7716665058978833,
+    "append_p50_mid_ms": 15.132791500946041,
+    "append_p50_late_ms": 58.49083299835911,
+    "delete_p50_ms": 31.782666002982296,
+    "delete_p95_ms": 88.21091650315793,
+    "wal_peak_before_ckpt_bytes": 4231272,
+    "wal_max_after_truncate_bytes": 0,
+    "final_pinned_view_bytes": 1928168,
+    "peak_rss_mb": 328.078125,
+    "containment_clean": true
+  }
+}

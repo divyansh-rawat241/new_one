@@ -8,7 +8,7 @@
 ```text
 .
 ├── docs/
-│   ├── manuscript.md            # Standalone submission draft (References + embedded CL-01..CL-41)
+│   ├── manuscript.md            # Standalone submission draft (References + embedded CL-01..CL-46)
 │   ├── refs.bib                 # BibTeX references
 │   ├── agy_review.md            # Cumulative independent systems review (Phases 1–10)
 │   ├── kt.md                    # Knowledge transfer guide
@@ -21,13 +21,16 @@
 │   ├── agy_oracle.py            # 100% standalone replay oracle (zero erasure.* imports)
 │   └── concurrency.py           # View-based concurrent serving + edge_type + flag-gated CI
 ├── experiments/                 # Baseline, crash matrix, model checkers, real-TGN, TGN-A, _safe_out.py
-├── tests/                       # 34 original (32 unit + 2 crash-matrix) + 35 AGY = 69 tests
+├── tests/                       # 169 tests across original, AGY phases 1–10, gates 0–2, iterative audit, & cycles N+1..N+10
 ├── configs/                     # Dataset & budget TOML configs
 ├── data/                        # SNAP JODIE mooc.csv & wikipedia.csv chronological prefix
 ├── run/
 │   ├── archive_original/        # Preserved original artifacts (12/12 SHA-256 verified)
 │   ├── figures_submission/      # Main Pareto & repair-profile figures
-│   └── agy_out/phase{2..7}/     # Phase-isolated reproducible outputs & snapshots
+│   ├── agy_out/phase{2..10}/    # Phase-isolated reproducible outputs & snapshots
+│   ├── agy_out/phase11_remediation/ # Unconfounded storage, TGN-A, & CSV audit (29/29 SHA-256 verified)
+│   ├── agy_out/cycles_n10/      # 10-cycle adversarial verification ledger & multi-seed CL-37 eval
+│   └── agy_out/reruns/pending_resolved/ # Barrier-based SIGKILL (CL-04/CL-44) & dual-epoch CL-38 reruns
 ├── ARTIFACT_APPENDIX.md         # Exact commands & expected values for every artifact
 └── README_SUBMISSION.md         # This file
 ```
@@ -39,8 +42,9 @@ python3 -m pip install -r requirements-lock.txt
 shasum -a 256 -c run/agy_out/original_sha256.txt
 PYTHONPATH=src:. python3 -m pytest tests/ -q
 PYTHONPATH=src:. python3 -m experiments.agy_model_check_p4
-PYTHONPATH=src:. python3 -m experiments.agy_c1_async_commit
-PYTHONPATH=src:. python3 -m experiments.agy_phase7_multitrial
+PYTHONPATH=src:. python3 -m experiments.agy_c1_async_commit --output-dir run/agy_out/reruns/pending_resolved
+PYTHONPATH=src:. python3 -m experiments.agy_phase11_gate3_storage
+PYTHONPATH=src:. python3 -m experiments.cycle_n10_eval
 ```
 
 See `ARTIFACT_APPENDIX.md` for the full command table matching every number in `docs/manuscript.md`.

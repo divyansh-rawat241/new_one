@@ -1,0 +1,222 @@
+{
+  "wikipedia": {
+    "global_gen_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 2752.787124497977,
+      "goodput_median_pred_s": 2814.2563717071785,
+      "goodput_p95_pred_s": 2881.678030438122,
+      "retries_per_pred_mean": 0.01,
+      "retries_per_pred_median": 0.01,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 869,
+        "oracle_checked_epoch1": 731
+      }
+    },
+    "global_gen_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1572.0281319955275,
+      "goodput_median_pred_s": 1585.1697142181893,
+      "goodput_p95_pred_s": 1645.94976062156,
+      "retries_per_pred_mean": 0.02,
+      "retries_per_pred_median": 0.02,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 666,
+        "oracle_checked_epoch1": 934
+      }
+    },
+    "global_gen_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 853.9862501893224,
+      "goodput_median_pred_s": 865.994488797335,
+      "goodput_p95_pred_s": 892.1620108273187,
+      "retries_per_pred_mean": 0.04,
+      "retries_per_pred_median": 0.04,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 577,
+        "oracle_checked_epoch1": 1023
+      }
+    },
+    "per_read_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 2725.1760848913636,
+      "goodput_median_pred_s": 2774.581819199402,
+      "goodput_p95_pred_s": 2845.791177413988,
+      "retries_per_pred_mean": 0.0,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 16,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 854,
+        "oracle_checked_epoch1": 746
+      }
+    },
+    "per_read_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1532.8384299017916,
+      "goodput_median_pred_s": 1597.9601939338886,
+      "goodput_p95_pred_s": 1621.0427095125935,
+      "retries_per_pred_mean": 0.0,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 32,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 653,
+        "oracle_checked_epoch1": 947
+      }
+    },
+    "per_read_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 868.2275124283874,
+      "goodput_median_pred_s": 877.6098888873757,
+      "goodput_p95_pred_s": 902.830765328429,
+      "retries_per_pred_mean": 0.00125,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 62,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 564,
+        "oracle_checked_epoch1": 1036
+      }
+    }
+  },
+  "mooc": {
+    "global_gen_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1925.3777675838392,
+      "goodput_median_pred_s": 1617.2350398596132,
+      "goodput_p95_pred_s": 3027.079730403578,
+      "retries_per_pred_mean": 0.01,
+      "retries_per_pred_median": 0.01,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 817,
+        "oracle_checked_epoch1": 783
+      }
+    },
+    "global_gen_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1121.7251471662482,
+      "goodput_median_pred_s": 972.8597184363407,
+      "goodput_p95_pred_s": 1628.9046475068371,
+      "retries_per_pred_mean": 0.01125,
+      "retries_per_pred_median": 0.02,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 1076,
+        "oracle_checked_epoch1": 524
+      }
+    },
+    "global_gen_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 661.813425114493,
+      "goodput_median_pred_s": 579.6875429149675,
+      "goodput_p95_pred_s": 898.2674104893404,
+      "retries_per_pred_mean": 0.016875,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 0,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 1215,
+        "oracle_checked_epoch1": 385
+      }
+    },
+    "per_read_1r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1909.4297266650397,
+      "goodput_median_pred_s": 1630.130611141008,
+      "goodput_p95_pred_s": 2979.252829294598,
+      "retries_per_pred_mean": 0.00625,
+      "retries_per_pred_median": 0.01,
+      "retry_avoided_total": 6,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 802,
+        "oracle_checked_epoch1": 798
+      }
+    },
+    "per_read_2r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 1123.4286619780282,
+      "goodput_median_pred_s": 984.1397542764607,
+      "goodput_p95_pred_s": 1649.306104189499,
+      "retries_per_pred_mean": 0.005,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 10,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 1076,
+        "oracle_checked_epoch1": 524
+      }
+    },
+    "per_read_4r": {
+      "n_deletions": 16,
+      "n_preds_per_deletion": 100,
+      "goodput_mean_pred_s": 670.3584584111533,
+      "goodput_median_pred_s": 573.0884550916902,
+      "goodput_p95_pred_s": 932.6111572076597,
+      "retries_per_pred_mean": 0.0075,
+      "retries_per_pred_median": 0.0,
+      "retry_avoided_total": 16,
+      "stale_leaks_epoch1": 0,
+      "response_counts": {
+        "attempted": 1600,
+        "completed": 1600,
+        "oracle_checked": 1600,
+        "oracle_checked_epoch0": 1207,
+        "oracle_checked_epoch1": 393
+      }
+    }
+  }
+}

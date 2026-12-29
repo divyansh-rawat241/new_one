@@ -1,0 +1,56 @@
+{
+  "cycle": "N -> N+1",
+  "base_head": "6478856",
+  "scope": "Frozen TGN post-deployment serving-state erasure on one SQLite host",
+  "input": {
+    "tree": "dirty",
+    "prior_ledger": "run/agy_out/cycle_n_plus_1/handoff_ledger.json",
+    "archive_checksums_ok": 12
+  },
+  "review_passes": ["categorizer", "benchmarker", "critic"],
+  "verified": {
+    "pytest": {
+      "command": "PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 /opt/homebrew/Caskroom/miniforge/base/bin/python3.12 -m pytest -p no:cacheprovider -q",
+      "passed": 110,
+      "seconds": 96.17
+    },
+    "stored_table1_audit": {"rows": 3000, "reported_state_mismatches": 0, "reported_budget_violations": 0, "max_score_diff": 0.0},
+    "direct_reproductions": {
+      "legacy_journal": {"first_delete": 14, "second_delete": 19, "memory_mismatches": 6},
+      "post_commit_append": {"durable_head": 2, "returned_ok_head": 1},
+      "append_generation": {"returned_head": 2, "epoch": 0, "returned_score": 0.5362512569214104, "fresh_score": 0.48839649024738263},
+      "serialized_writers": {"durable_head": 2, "manifest_cut": 1, "returned_ok_head": 1}
+    },
+    "csv_complete_rows": {"wikipedia": 65588, "mooc": 411749}
+  },
+  "score_order": ["patch_specificity", "falsifiability", "confounding_resistance", "handoff_continuity"],
+  "gates": [
+    {"id": "P0-journal", "tag": "Correctness", "score": [5, 5, 4, 5], "state": "reproduced", "pass": "Legacy stale suffix rejected or rebuilt, zero oracle differences live and reopened"},
+    {"id": "P0-publication", "tag": "Correctness", "score": [5, 5, 4, 5], "state": "reproduced", "pass": "Post-COMMIT fault blocks stale successes and same-epoch append forces global generation revalidation"},
+    {"id": "P1-budget", "tag": "Correctness", "score": [5, 5, 4, 5], "state": "coverage open", "pass": "Per-commit repair bytes <= B, deterministic receipt eviction, infeasible minimum rolls back"},
+    {"id": "P1-seed", "tag": "Correctness", "score": [5, 5, 4, 4], "state": "seed present; isolation checks open", "pass": "Same digest alone, reordered and after perturbing pre-test RNG in fresh processes"},
+    {"id": "engine", "tag": "Unification", "score": [4, 5, 4, 5], "state": "open", "pass": "Two front doors share writer, typed views and versioned config; accepted CAS survives rollover and forced head eviction"},
+    {"id": "table1-cl39", "tag": "Eval-Rigor", "score": [5, 5, 5, 5], "state": "stored outputs only", "pass": "Exact preregistered matrix and oracle across H=240 at matched CI and rollover, with per-target storage"},
+    {"id": "cl04-cl44", "tag": "Eval-Rigor", "score": [5, 5, 4, 5], "state": "open", "pass": "Parent SIGKILL rc=-9, verified commit-side barriers, exact state and retry semantics after fresh reopen"},
+    {"id": "cl38", "tag": "Eval-Rigor", "score": [4, 5, 4, 5], "state": "open", "pass": "Every planned response accounted for, zero stale successes at emitted head and epoch, paired trial intervals"},
+    {"id": "bipartite", "tag": "Eval-Rigor", "score": [5, 5, 5, 5], "state": "open", "pass": "Fixed causal pair schedule, zero role and collision violations, same schedule digest across arms"},
+    {"id": "stream", "tag": "Eval-Rigor", "score": [4, 5, 4, 5], "state": "open", "pass": "12k pilot with 12 exact oracle checks and late/early append p50 < 3; then 50000 Wiki and 50001 MOOC attention-kernel appends after 8000 each"},
+    {"id": "transfer", "tag": "Transfer", "score": [4, 4, 4, 4], "state": "proposed", "pass": "Receipt-eviction and manifest-crash tests exercise real DP state"},
+    {"id": "attention-counterexample", "tag": "Novelty", "score": [4, 5, 4, 4], "state": "open", "pass": "Per-query causal fixtures, three seeds, endpoint-only positive control and zero complete-read-set leaks"}
+  ],
+  "rejected": [
+    {"claim": "Current sleep harness proves a kill inside SQLite COMMIT", "score": [3, 2, 1, 3]},
+    {"claim": "Bare Pool scoring establishes process-level service speedup", "score": [2, 1, 1, 2]}
+  ],
+  "unverified": [
+    "[UNVERIFIED] Phase 11 timing and model experiments were not rerun",
+    "[UNVERIFIED] Actual in-COMMIT interruption and CL-38 checked-response denominator",
+    "[UNVERIFIED] Append-specific receipt overflow and the proposed rollover fix under CAS",
+    "[UNVERIFIED] 50k+ ProperFrozenTGNKernel stream and three-seed causal taint"
+  ],
+  "next_falsifiable_check": {
+    "fixture": "One reader pinned at W=1, e=0. Append a neighbor through after_read_before_validate; separately raise at after_append_commit_before_install.",
+    "pass": "global_gen retries and its successful score matches the oracle at W=2, e=0. After the injected post-COMMIT error, no successful response precedes recovery. Reopen restores the oracle at W=2.",
+    "fail": "Any mislabeled score, stale successful response after the error, or recovery mismatch"
+  }
+}

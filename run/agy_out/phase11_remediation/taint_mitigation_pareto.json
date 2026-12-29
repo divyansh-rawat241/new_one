@@ -1,0 +1,192 @@
+{
+  "wikipedia": {
+    "total_checks": 1500,
+    "causal_taint_bounds": {
+      "L0_endpoint_mean": 0.030000000000000002,
+      "L1_1hop_attn_mean": 0.03133333333333334,
+      "L2_2hop_attn_mean": 0.03266666666666666,
+      "L2_2hop_attn_p90": 0.1
+    },
+    "pareto_tau_sweep": [
+      {
+        "tau": 0.0,
+        "mode": "endpoint_only",
+        "revalidation_rate": 0.026,
+        "avoided_vs_exact_tau1": 6,
+        "approved_checks": 1461,
+        "silent_stale_leaks": 6,
+        "stale_leak_rate_of_approved": 0.004106776180698152,
+        "abs_diff_median": 9.149312973022461e-06,
+        "abs_diff_p95": 0.00012478232383728027,
+        "abs_diff_max": 0.00012826919555664062,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.5,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.02666666666666667,
+        "avoided_vs_exact_tau1": 5,
+        "approved_checks": 1460,
+        "silent_stale_leaks": 5,
+        "stale_leak_rate_of_approved": 0.003424657534246575,
+        "abs_diff_median": 1.6510486602783203e-05,
+        "abs_diff_p95": 0.00012547969818115233,
+        "abs_diff_max": 0.00012826919555664062,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.8,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.028666666666666667,
+        "avoided_vs_exact_tau1": 2,
+        "approved_checks": 1457,
+        "silent_stale_leaks": 2,
+        "stale_leak_rate_of_approved": 0.0013726835964310226,
+        "abs_diff_median": 0.00012129545211791992,
+        "abs_diff_p95": 0.00012757182121276857,
+        "abs_diff_max": 0.00012826919555664062,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.9,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.03,
+        "avoided_vs_exact_tau1": 0,
+        "approved_checks": 1455,
+        "silent_stale_leaks": 0,
+        "stale_leak_rate_of_approved": 0.0,
+        "abs_diff_median": 0.0,
+        "abs_diff_p95": 0.0,
+        "abs_diff_max": 0.0,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.95,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.03,
+        "avoided_vs_exact_tau1": 0,
+        "approved_checks": 1455,
+        "silent_stale_leaks": 0,
+        "stale_leak_rate_of_approved": 0.0,
+        "abs_diff_median": 0.0,
+        "abs_diff_p95": 0.0,
+        "abs_diff_max": 0.0,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 1.0,
+        "mode": "exact_attn",
+        "revalidation_rate": 0.03,
+        "avoided_vs_exact_tau1": 0,
+        "approved_checks": 1455,
+        "silent_stale_leaks": 0,
+        "stale_leak_rate_of_approved": 0.0,
+        "abs_diff_median": 0.0,
+        "abs_diff_p95": 0.0,
+        "abs_diff_max": 0.0,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      }
+    ]
+  },
+  "mooc": {
+    "total_checks": 1760,
+    "causal_taint_bounds": {
+      "L0_endpoint_mean": 0.5946666666666665,
+      "L1_1hop_attn_mean": 0.7493333333333335,
+      "L2_2hop_attn_mean": 0.8699999999999997,
+      "L2_2hop_attn_p90": 1.0
+    },
+    "pareto_tau_sweep": [
+      {
+        "tau": 0.0,
+        "mode": "endpoint_only",
+        "revalidation_rate": 0.22670454545454546,
+        "avoided_vs_exact_tau1": 517,
+        "approved_checks": 1361,
+        "silent_stale_leaks": 178,
+        "stale_leak_rate_of_approved": 0.1307861866274798,
+        "abs_diff_median": 1.5576370060443878e-07,
+        "abs_diff_p95": 3.7223100662231455e-06,
+        "abs_diff_max": 7.450580596923828e-06,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.5,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.4,
+        "avoided_vs_exact_tau1": 212,
+        "approved_checks": 1056,
+        "silent_stale_leaks": 86,
+        "stale_leak_rate_of_approved": 0.08143939393939394,
+        "abs_diff_median": 1.1711381375789642e-07,
+        "abs_diff_p95": 2.9802322387695312e-06,
+        "abs_diff_max": 5.125999450683594e-06,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.8,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.46079545454545456,
+        "avoided_vs_exact_tau1": 105,
+        "approved_checks": 949,
+        "silent_stale_leaks": 41,
+        "stale_leak_rate_of_approved": 0.04320337197049526,
+        "abs_diff_median": 5.960464477539063e-08,
+        "abs_diff_p95": 5.364418029785156e-07,
+        "abs_diff_max": 2.086162567138672e-06,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.9,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.4954545454545455,
+        "avoided_vs_exact_tau1": 44,
+        "approved_checks": 888,
+        "silent_stale_leaks": 19,
+        "stale_leak_rate_of_approved": 0.021396396396396396,
+        "abs_diff_median": 5.960464477539063e-08,
+        "abs_diff_p95": 7.987022399902313e-07,
+        "abs_diff_max": 2.086162567138672e-06,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 0.95,
+        "mode": "approx_top_mass",
+        "revalidation_rate": 0.509090909090909,
+        "avoided_vs_exact_tau1": 20,
+        "approved_checks": 864,
+        "silent_stale_leaks": 5,
+        "stale_leak_rate_of_approved": 0.005787037037037037,
+        "abs_diff_median": 2.384185791015625e-07,
+        "abs_diff_p95": 5.960464477539062e-07,
+        "abs_diff_max": 6.556510925292969e-07,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      },
+      {
+        "tau": 1.0,
+        "mode": "exact_attn",
+        "revalidation_rate": 0.5204545454545455,
+        "avoided_vs_exact_tau1": 0,
+        "approved_checks": 844,
+        "silent_stale_leaks": 0,
+        "stale_leak_rate_of_approved": 0.0,
+        "abs_diff_median": 0.0,
+        "abs_diff_p95": 0.0,
+        "abs_diff_max": 0.0,
+        "threshold_05_flips": 0,
+        "pairwise_rank_flips": 0
+      }
+    ]
+  }
+}
