@@ -68,10 +68,13 @@ def main() -> int:
         horizon_h=int(spec.get("horizon_h", st.horizon_h)),
         budget_b=int(spec.get("budget_b", st.budget_b)),
         shard_size=int(spec.get("shard_size", st.shard_size)),
-        checkpoint_interval=int(spec.get("checkpoint_interval", 2)),
-        top_k=int(spec.get("top_k", 3)),
+        checkpoint_interval=int(spec.get("checkpoint_interval", st.checkpoint_interval)),
+        anchor_rollover_chunk=int(spec.get("anchor_rollover_chunk", st.anchor_rollover_chunk)),
+        top_k=int(spec.get("top_k", st.top_k)),
+        work_limit=int(spec.get("work_limit", st.work_limit)),
         retry_ttl_epochs=st.retry_ttl_epochs,
         codec_version=st.codec_version,
+        journal_index_enabled=bool(spec.get("journal_index_enabled", st.journal_index_enabled)),
     )
 
     if action == "recover_only":

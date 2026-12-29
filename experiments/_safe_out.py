@@ -5,7 +5,19 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-_PROTECTED_SUBDIRS = ("archive_original", "phase2", "phase3", "phase4", "phase5", "phase6", "phase7")
+_PROTECTED_SUBDIRS = (
+    "archive_original",
+    "phase2",
+    "phase3",
+    "phase4",
+    "phase5",
+    "phase6",
+    "phase7",
+    "phase8",
+    "phase9",
+    "phase10",
+    "phase11_remediation",
+)
 
 
 def safe_output_path(filename: str, *, default_dir: str = "run/agy_out/reruns", argv: list[str] | None = None) -> Path:

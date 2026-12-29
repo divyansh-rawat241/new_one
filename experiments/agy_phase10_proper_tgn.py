@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 import torch
@@ -23,8 +23,10 @@ import torch
 from erasure.service import ErasureService
 from erasure.tgn import (
     average_precision_score_simple,
+    build_positive_dsts_by_src_ts,
     configure_deterministic_cpu,
     load_real_dataset,
+    sample_bipartite_negative,
     train_and_freeze_tgn,
 )
 from erasure.tgn_attn import (
@@ -37,6 +39,7 @@ from erasure.tgn_attn import (
 )
 from erasure.types import Event, NeighborEntry, NodeState, ServiceConfig
 from experiments._safe_out import safe_output_path
+from experiments.causal_taint import causal_taint_rates
 
 
 def _standalone_replay_attn(
@@ -47,27 +50,27 @@ def _standalone_replay_attn(
     deleted_ids: set[str],
     top_k: int,
     deleted_node: int | None = None,
+    before_event: Callable[[Event, list[np.ndarray], list[float], dict[int, list[NeighborEntry]]], None] | None = None,
 ) -> tuple[list[np.ndarray], list[float], dict[int, list[NeighborEntry]]]:
     mems = [np.zeros(kernel.memory_dim, dtype=np.float32) for _ in range(num_nodes)]
     ts = [0.0 for _ in range(num_nodes)]
-    surv: list[Event] = []
+    nbrs: dict[int, list[NeighborEntry]] = {n: [] for n in range(num_nodes)}
     for ev in list(prefix) + sorted(post, key=lambda e: (e.timestamp, e.event_id)):
+        if before_event is not None:
+            before_event(ev, mems, ts, nbrs)
         if ev.event_id in deleted_ids:
             continue
         if deleted_node is not None and (ev.source == deleted_node or ev.destination == deleted_node):
             continue
-        surv.append(ev)
         ns, nd = kernel.transition(
             ev, NodeState(mems[ev.source].copy(), ts[ev.source]), NodeState(mems[ev.destination].copy(), ts[ev.destination])
         )
         mems[ev.source], ts[ev.source] = ns.memory, ns.last_timestamp
         mems[ev.destination], ts[ev.destination] = nd.memory, nd.last_timestamp
-    nbrs: dict[int, list[NeighborEntry]] = {n: [] for n in range(num_nodes)}
-    for ev in reversed(surv):
-        if len(nbrs[ev.source]) < top_k:
-            nbrs[ev.source].append(NeighborEntry(ev.position, ev.event_id, ev.timestamp, ev.destination, ev.features.copy()))
-        if len(nbrs[ev.destination]) < top_k:
-            nbrs[ev.destination].append(NeighborEntry(ev.position, ev.event_id, ev.timestamp, ev.source, ev.features.copy()))
+        nbrs[ev.source].insert(0, NeighborEntry(ev.position, ev.event_id, ev.timestamp, ev.destination, ev.features.copy(), ev.edge_type))
+        nbrs[ev.destination].insert(0, NeighborEntry(ev.position, ev.event_id, ev.timestamp, ev.source, ev.features.copy(), ev.edge_type))
+        del nbrs[ev.source][top_k:]
+        del nbrs[ev.destination][top_k:]
     return mems, ts, nbrs
 
 
@@ -260,23 +263,41 @@ def run_part_b_and_c() -> dict[str, Any]:
 
     # C4: Single-event AP sensitivity after 172-dim, 8-epoch training (on 40 val-window deletions)
     rng = np.random.default_rng(17)
-    def _ap_for(m_arr, t_arr, n_dict):
+    positives = build_positive_dsts_by_src_ts(full_ds.prefix_events + full_ds.post_events)
+    negative_panel = {
+        ev.event_id: sample_bipartite_negative(
+            rng, ev.source, ev.destination, full_ds.dest_node_ids, positives[(ev.source, ev.timestamp)],
+        )
+        for ev in full_ds.post_events[-50:]
+    }
+
+    def _ap_for(deleted_ids):
         yt, ys = [], []
-        for ev in full_ds.post_events[-50:]:
-            neg = int(rng.integers(0, full_ds.num_nodes))
-            if neg == ev.destination:
-                neg = (neg + 1) % full_ds.num_nodes
-            sp, _, _, _ = new_k.score_with_attn(src_id=ev.source, dst_id=ev.destination, all_memories=m_arr, all_timestamps=t_arr, all_neighbors=n_dict, query_timestamp=ev.timestamp, head_position=len(full_ds.post_events), epoch=0, top_k=5)
-            sn, _, _, _ = new_k.score_with_attn(src_id=ev.source, dst_id=neg, all_memories=m_arr, all_timestamps=t_arr, all_neighbors=n_dict, query_timestamp=ev.timestamp, head_position=len(full_ds.post_events), epoch=0, top_k=5)
-            yt.extend([1, 0]); ys.extend([sp, sn])
+
+        def score_probe(ev, memories, timestamps, neighbors):
+            if ev.event_id not in negative_panel:
+                return
+            for destination, label in ((ev.destination, 1), (negative_panel[ev.event_id], 0)):
+                score, _, _, _ = new_k.score_with_attn(
+                    src_id=ev.source, dst_id=destination, all_memories=memories, all_timestamps=timestamps,
+                    all_neighbors=neighbors, query_timestamp=ev.timestamp, head_position=ev.position - 1,
+                    epoch=0, top_k=5,
+                )
+                yt.append(label)
+                ys.append(score)
+
+        _standalone_replay_attn(
+            new_k, full_ds.num_nodes, full_ds.prefix_events, full_ds.post_events, deleted_ids, 5,
+            before_event=score_probe,
+        )
         return average_precision_score_simple(yt, ys)
-    base_ap = _ap_for(m0, t0, n0)
+
+    base_ap = _ap_for(set())
     ap_unchanged = 0
     max_ap_gap = 0.0
     sample_evs = [full_ds.post_events[-1 - k] for k in range(0, 60, 3)]
     for ev in sample_evs:
-        mc, tc, nc = _standalone_replay_attn(new_k, full_ds.num_nodes, full_ds.prefix_events, full_ds.post_events, {ev.event_id}, 5)
-        ap_c = _ap_for(mc, tc, nc)
+        ap_c = _ap_for({ev.event_id})
         gap = abs(ap_c - base_ap)
         if gap == 0.0:
             ap_unchanged += 1
@@ -293,28 +314,32 @@ def run_part_b_and_c() -> dict[str, Any]:
         if any(e.neighbor_id in changed_set for e in n0[n]):
             attn_tainted_nodes.add(n)
 
-    # Measure D6 next-event query taint: endpoint-only vs TGN-A neighbor-memory attention!
+    # Measure D6 next-event query taint: endpoint-only vs TGN-A neighbor-memory attention
+    # using strictly causal top-k neighborhoods at each query event's position (incl. prefix_events).
     d6_cmp = {}
     for ds_name, max_ev, h_win in [("wikipedia", 600, 120), ("mooc", 600, 120)]:
         dset = load_full_feature_dataset(ds_name, data_dir="data", max_events=max_ev)
         elig = [e for e in dset.post_events if e.position > max(0, len(dset.post_events) - h_win)]
-        next_pairs = [(e.source, e.destination) for e in dset.post_events[-50:]]
-        # Build static post-window top-5 neighbor map
-        nbr_map: dict[int, set[int]] = {n: set() for n in range(dset.num_nodes)}
-        for e in reversed(dset.post_events):
-            if len(nbr_map[e.source]) < 5:
-                nbr_map[e.source].add(e.destination)
-            if len(nbr_map[e.destination]) < 5:
-                nbr_map[e.destination].add(e.source)
+        query_events = dset.post_events[-50:]
+        # Build strictly causal top-5 neighbor map BEFORE each query event position
+        full_stream = sorted(list(dset.prefix_events) + list(dset.post_events), key=lambda e: e.position)
+        exposures: list[tuple[int, tuple[set[int], ...]]] = []
+        running_nbrs: dict[int, list[int]] = {n: [] for n in range(dset.num_nodes)}
+        q_pos_set = {e.position for e in query_events}
+        for e in full_stream:
+            if e.position in q_pos_set:
+                endpoints = {e.source, e.destination}
+                receptive_field = endpoints.union(running_nbrs[e.source], running_nbrs[e.destination])
+                exposures.append((e.position, (endpoints, receptive_field)))
+            running_nbrs[e.source].insert(0, e.destination)
+            del running_nbrs[e.source][5:]
+            running_nbrs[e.destination].insert(0, e.source)
+            del running_nbrs[e.destination][5:]
         ep_taints, attn_taints = [], []
-        for idx in np.linspace(0, len(elig) - 1, 30, dtype=int):
-            tainted = {elig[idx].source, elig[idx].destination}
-            for later in elig[idx + 1 :]:
-                if later.source in tainted or later.destination in tainted:
-                    tainted.add(later.source); tainted.add(later.destination)
-            ep_taints.append(sum(1 for u, v in next_pairs if u in tainted or v in tainted) / len(next_pairs))
-            # With TGN-A attention, a query on (u,v) is affected if u, v, OR any top-5 neighbor of u or v is tainted!
-            attn_taints.append(sum(1 for u, v in next_pairs if (u in tainted or v in tainted or (nbr_map[u] & tainted) or (nbr_map[v] & tainted))) / len(next_pairs))
+        for idx in np.linspace(0, len(elig) - 1, min(30, len(elig)), dtype=int):
+            endpoint_rate, attention_rate = causal_taint_rates(elig, idx, exposures)
+            ep_taints.append(endpoint_rate)
+            attn_taints.append(attention_rate)
         d6_cmp[f"{ds_name}_{max_ev}_H{h_win}"] = {
             "endpoint_only_next_event_taint_mean": float(np.mean(ep_taints)),
             "attn_receptive_field_next_event_taint_mean": float(np.mean(attn_taints)),

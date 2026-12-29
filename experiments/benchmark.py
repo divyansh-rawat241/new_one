@@ -88,6 +88,7 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
     horizon_h = int(config_dict.get("horizon_h", 80))
     shard_size = int(config_dict.get("shard_size", 4))
     ckpt_interval = int(config_dict.get("checkpoint_interval", 20))
+    anchor_rollover_chunk = int(config_dict.get("anchor_rollover_chunk", max(1, ckpt_interval)))
     top_k = int(config_dict.get("top_k", 5))
     work_limit = int(config_dict.get("work_limit", 5000))
     num_requests = int(config_dict.get("num_requests", 25))
@@ -124,6 +125,7 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
         epochs=epochs,
         top_k=top_k,
         seed=seed,
+        dest_node_ids=ds.dest_node_ids if (ds.is_bipartite and ds.dest_node_ids) else None,
     )
 
     head_pos = len(ds.post_events)
@@ -140,6 +142,12 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
     budgets = {
         label: int(round(min_req_b * float(mult)))
         for label, mult in budget_multipliers.items()
+    }
+    expected_matrix = {
+        "dataset": ds.name,
+        "budgets": list(budgets),
+        "policies": policies,
+        "requests": [[req.request_id, req.event_id, req.position] for req in schedule],
     }
 
     # Precompute oracle reference states for exactness verification (OUTSIDE latency timer!)
@@ -175,14 +183,23 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
     rows: list[dict[str, Any]] = []
     infeasible_configs: list[dict[str, Any]] = []
 
+    sequential_multi_delete = bool(config_dict.get("sequential_multi_delete", False))
+    randomize_policy_order = bool(config_dict.get("randomize_policy_order", True))
+    match_checkpoint_interval = bool(config_dict.get("match_checkpoint_interval", False))
+    has_explicit_value_interval = (not match_checkpoint_interval) and ("value_candidate_interval" in config_dict)
+    order_rng = np.random.default_rng(workload_seed + 555)
+
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
         for budget_label, budget_b in budgets.items():
-            for policy in policies:
+            pol_order = list(policies)
+            if randomize_policy_order:
+                order_rng.shuffle(pol_order)
+            for policy in pol_order:
                 base_db = tmp / f"base_{policy}_{budget_label}.sqlite"
                 pol_ckpt_interval = (
-                    int(config_dict.get("value_candidate_interval", max(1, ckpt_interval // 2)))
-                    if policy == "sparse_selective_value"
+                    int(config_dict["value_candidate_interval"])
+                    if (policy == "sparse_selective_value" and has_explicit_value_interval)
                     else ckpt_interval
                 )
                 cfg = ServiceConfig(
@@ -195,7 +212,7 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
                     budget_b=budget_b,
                     shard_size=shard_size,
                     checkpoint_interval=pol_ckpt_interval,
-                    anchor_rollover_chunk=max(1, ckpt_interval),
+                    anchor_rollover_chunk=anchor_rollover_chunk,
                     top_k=top_k,
                     work_limit=work_limit,
                 )
@@ -225,10 +242,18 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
                 base_budget = svc.budget_breakdown()
                 svc.close()
 
-                # Run each isolated deletion against an identical starting DB generation
+                # Run either isolated single deletions or sequential cumulative deletions on one live DB
+                seq_db = tmp / f"seq_{policy}_{budget_label}.sqlite"
+                seq_deleted_ids: set[str] = set()
+                if sequential_multi_delete:
+                    _copy_sqlite_files(base_db, seq_db)
+
                 for req in schedule:
-                    trial_db = tmp / f"trial_{policy}_{budget_label}_{req.request_id}.sqlite"
-                    _copy_sqlite_files(base_db, trial_db)
+                    if sequential_multi_delete:
+                        trial_db = seq_db
+                    else:
+                        trial_db = tmp / f"trial_{policy}_{budget_label}_{req.request_id}.sqlite"
+                        _copy_sqlite_files(base_db, trial_db)
 
                     tsvc, _ = ErasureService.create_or_open(trial_db, kernel, cfg)
                     del_res = tsvc.delete(req.request_id, req.event_id)
@@ -244,10 +269,27 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
                     mem_mm = ts_mm = nbr_mm = 0
                     max_score_diff = 0.0
                     oracle_ap = 0.0
+                    oracle_checked = False
+                    oracle_exact_match = None
                     if verify_oracle and rec_snap is not None and live_snap is not None:
-                        ora = oracle_cache[req.event_id]
+                        if sequential_multi_delete:
+                            seq_deleted_ids.add(req.event_id)
+                            ora = replay_oracle(
+                                kernel,
+                                num_nodes=ds.num_nodes,
+                                prefix_events=ds.prefix_events,
+                                post_events=ds.post_events,
+                                deleted_ids=seq_deleted_ids,
+                                head_position=head_pos,
+                                top_k=top_k,
+                                probes=ds.probes,
+                            )
+                        else:
+                            ora = oracle_cache[req.event_id]
                         cmp_live = compare_states(live_snap, ora)
                         cmp_rec = compare_states(rec_snap, ora)
+                        oracle_checked = True
+                        oracle_exact_match = cmp_live.exact_match and cmp_rec.exact_match
                         mem_mm = cmp_live.memory_byte_mismatches + cmp_rec.memory_byte_mismatches
                         ts_mm = cmp_live.timestamp_mismatches + cmp_rec.timestamp_mismatches
                         nbr_mm = cmp_live.neighbor_mismatches + cmp_rec.neighbor_mismatches
@@ -261,6 +303,9 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
                         "model_seed": seed,
                         "workload_seed": workload_seed,
                         "policy": policy,
+                        "checkpoint_interval": pol_ckpt_interval,
+                        "anchor_rollover_chunk": anchor_rollover_chunk,
+                        "sequential_mode": sequential_multi_delete,
                         "budget_label": budget_label,
                         "budget_b": budget_b,
                         "horizon_h": horizon_h,
@@ -305,14 +350,22 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
                         "timestamp_mismatches": ts_mm,
                         "neighbor_mismatches": nbr_mm,
                         "max_score_diff": max_score_diff,
+                        "oracle_checked": oracle_checked,
+                        "oracle_exact_match": oracle_exact_match,
                         "probe_ap_counterfactual": oracle_ap,
                         "probe_ap_undeleted": undeleted_ap,
                     }
                     rows.append(row)
 
-                    # Clean up trial DB promptly to keep temp disk tiny
+                    # Clean up isolated trial DB promptly to keep temp disk tiny
+                    if not sequential_multi_delete:
+                        for suffix in ("", "-wal", "-shm"):
+                            p = Path(str(trial_db) + suffix)
+                            if p.exists():
+                                p.unlink()
+                if sequential_multi_delete:
                     for suffix in ("", "-wal", "-shm"):
-                        p = Path(str(trial_db) + suffix)
+                        p = Path(str(seq_db) + suffix)
                         if p.exists():
                             p.unlink()
 
@@ -334,6 +387,7 @@ def run_benchmark(config_dict: dict[str, Any], *, output_path: Path) -> dict[str
             "val_ap": train_summary.val_ap,
         },
         "config": config_dict,
+        "expected_matrix": expected_matrix,
         "minimum_required_budget_b": min_req_b,
         "resolved_budgets": budgets,
         "infeasible_configs": infeasible_configs,

@@ -162,7 +162,7 @@ def main() -> int:
         svc3.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
         wal_after = Path(str(db3) + "-wal").stat().st_size if Path(str(db3) + "-wal").exists() else 0
         # Anchor safety check: anchor cut=0 strictly before window and unchanged
-        anchor_cut = int(svc3.conn.execute("SELECT anchor_cut FROM meta WHERE id = 1").fetchone()[0])
+        anchor_cut = int(svc3.conn.execute("SELECT anchor_cut FROM service_state WHERE id = 1").fetchone()[0])
         svc3.close()
 
         # 4. Backpressure rejection latency (n=200 rejected predictions)
