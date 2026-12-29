@@ -74,6 +74,7 @@ class Event:
     destination: int
     features: np.ndarray  # float32 1D array
     is_post_deploy: bool = True
+    edge_type: str = "all"
 
     def feature_bytes(self) -> bytes:
         return np.ascontiguousarray(self.features, dtype=np.float32).tobytes()
@@ -102,14 +103,16 @@ class NeighborEntry:
     timestamp: float
     neighbor_id: int
     features: np.ndarray  # float32 1D array
+    edge_type: str = "all"
 
-    def to_comparable_tuple(self) -> tuple[int, str, float, int, bytes]:
+    def to_comparable_tuple(self) -> tuple[int, str, float, int, bytes, str]:
         return (
             int(self.position),
             str(self.event_id),
             float(self.timestamp),
             int(self.neighbor_id),
             np.ascontiguousarray(self.features, dtype=np.float32).tobytes(),
+            self.edge_type,
         )
 
 
@@ -256,7 +259,11 @@ class ServiceConfig:
             "horizon_h": self.horizon_h,
             "budget_b": self.budget_b,
             "shard_size": self.shard_size,
+            "checkpoint_interval": self.checkpoint_interval,
+            "anchor_rollover_chunk": self.anchor_rollover_chunk,
             "top_k": self.top_k,
+            "work_limit": self.work_limit,
+            "journal_index_enabled": self.journal_index_enabled,
             "codec_version": self.codec_version,
         }
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")

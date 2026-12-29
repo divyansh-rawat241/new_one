@@ -143,8 +143,13 @@ def _open_existing(db_path: str, model_path: str | None) -> ErasureService:
         horizon_h=st.horizon_h,
         budget_b=st.budget_b,
         shard_size=st.shard_size,
+        checkpoint_interval=st.checkpoint_interval,
+        anchor_rollover_chunk=st.anchor_rollover_chunk,
+        top_k=st.top_k,
+        work_limit=st.work_limit,
         retry_ttl_epochs=st.retry_ttl_epochs,
         codec_version=st.codec_version,
+        journal_index_enabled=st.journal_index_enabled,
     )
     svc, _ = ErasureService.create_or_open(db_path, kernel, cfg)
     return svc
@@ -259,7 +264,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument(
         "--policy",
         default="sparse_selective",
-        choices=["periodic_replay", "sparse_selective", "sparse_replay", "dense_journal"],
+        choices=["periodic_replay", "sparse_selective", "sparse_selective_value", "sparse_replay", "dense_journal"],
     )
     p_demo.add_argument("--json", action="store_true")
     p_demo.set_defaults(func=cmd_demo)
@@ -286,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument(
         "--policy",
         default="sparse_selective",
-        choices=["periodic_replay", "sparse_selective", "sparse_replay", "dense_journal"],
+        choices=["periodic_replay", "sparse_selective", "sparse_selective_value", "sparse_replay", "dense_journal"],
     )
     p_init.add_argument("--num-nodes", type=int, default=6)
     p_init.add_argument("--horizon", type=int, default=100)

@@ -16,7 +16,9 @@ from erasure.replay import plan_full_replay, replay_events_in_memory, select_bes
 from erasure.selective import plan_selective_repair
 from erasure.store import BudgetBreakdown, FaultHook, SQLiteStore
 from erasure.types import (
+    BudgetInfeasibleError,
     Event,
+    IncompatibleModelError,
     NodeState,
     Probe,
     Receipt,
@@ -69,6 +71,12 @@ class ErasureService:
         self.config = config
         self.fault_hook = fault_hook
         self._gate = threading.Lock()
+        self._degraded = False
+
+        if (kernel.model_id, kernel.memory_dim, kernel.feature_dim) != (
+            config.model_id, config.memory_dim, config.feature_dim,
+        ):
+            raise IncompatibleModelError("Frozen kernel model ID or dimensions do not match the service configuration")
 
         # Live serving state (always consistent with durable DB state after recovery/commit)
         self._memories = np.zeros((config.num_nodes, config.memory_dim), dtype=np.float32)
@@ -102,6 +110,13 @@ class ErasureService:
     def close(self) -> None:
         self.store.close()
 
+    def _mark_degraded(self) -> None:
+        self._degraded = True
+
+    def _assert_recovered(self) -> None:
+        if self._degraded:
+            raise RecoveryError("Service is degraded after a failed installation; call recover() first")
+
     @classmethod
     def create_or_open(
         cls,
@@ -118,31 +133,36 @@ class ErasureService:
     ) -> tuple[ErasureService, RecoveryReport]:
         """Initialize a fresh store or recover an existing persistent SQLite store."""
         store = SQLiteStore(db_path)
-        svc = cls(store, kernel, config, fault_hook=fault_hook)
-        if not store.is_initialized():
-            pref = sorted(prefix_events or [], key=lambda e: (e.timestamp, e.event_id))
-            init_mem = (
-                np.array(initial_memories, dtype=np.float32, copy=True)
-                if initial_memories is not None
-                else np.zeros((config.num_nodes, config.memory_dim), dtype=np.float32)
-            )
-            init_ts = (
-                np.array(initial_timestamps, dtype=np.float64, copy=True)
-                if initial_timestamps is not None
-                else np.zeros((config.num_nodes,), dtype=np.float64)
-            )
-            # Build deployment start anchor at cut=0 using frozen weights over prefix_events
-            anchor_mem, anchor_ts, _ = replay_events_in_memory(kernel, init_mem, init_ts, pref)
-            store.initialize_store(
-                config=config,
-                prefix_events=pref,
-                anchor_memories=anchor_mem,
-                anchor_timestamps=anchor_ts,
-                model_weights_bytes=model_weights_bytes,
-                model_config_dict=model_config_dict,
-            )
-        report = svc.recover()
-        return svc, report
+        try:
+            svc = cls(store, kernel, config, fault_hook=fault_hook)
+            if not store.is_initialized():
+                pref = sorted(prefix_events or [], key=lambda e: (e.timestamp, e.event_id))
+                init_mem = (
+                    np.array(initial_memories, dtype=np.float32, copy=True)
+                    if initial_memories is not None
+                    else np.zeros((config.num_nodes, config.memory_dim), dtype=np.float32)
+                )
+                init_ts = (
+                    np.array(initial_timestamps, dtype=np.float64, copy=True)
+                    if initial_timestamps is not None
+                    else np.zeros((config.num_nodes,), dtype=np.float64)
+                )
+                # Build deployment start anchor at cut=0 using frozen weights over prefix_events
+                anchor_mem, anchor_ts, _ = replay_events_in_memory(kernel, init_mem, init_ts, pref)
+                store.initialize_store(
+                    config=config,
+                    prefix_events=pref,
+                    anchor_memories=anchor_mem,
+                    anchor_timestamps=anchor_ts,
+                    model_weights_bytes=model_weights_bytes,
+                    model_config_dict=model_config_dict,
+                )
+            report = svc.recover()
+            return svc, report
+        except BaseException:
+            store.close()
+            raise
+
 
     # ------------------------------------------------------------------
     # Recovery
@@ -152,9 +172,12 @@ class ErasureService:
         """Load the latest valid generation for the active epoch, replaying if required."""
         t0 = time.perf_counter()
         with self._gate:
+            self._degraded = True
             self.store.verify_compatibility(self.config)
             st = self.store.get_service_state()
 
+            if st.anchor_cut > st.head_position:
+                raise RecoveryError("Anchor cut exceeds the durable head")
             if st.anchor_manifest_id is None:
                 raise RecoveryError("Active anchor manifest is missing; refusing service")
 
@@ -244,6 +267,7 @@ class ErasureService:
 
             if self.fault_hook is not None:
                 self.fault_hook("after_recovery_reopen")
+            self._degraded = False
             return report
 
     # ------------------------------------------------------------------
@@ -258,9 +282,11 @@ class ErasureService:
         source: int,
         destination: int,
         features: np.ndarray,
+        edge_type: str = "all",
     ) -> Event:
         """Append one post-deployment event with monotonic position assignment."""
         with self._gate:
+            self._assert_recovered()
             st = self.store.get_service_state()
             pos = st.next_position
             eid = event_id if event_id is not None else f"ev-{pos:06d}"
@@ -272,8 +298,9 @@ class ErasureService:
                 destination=int(destination),
                 features=np.ascontiguousarray(features, dtype=np.float32).reshape(-1),
                 is_post_deploy=True,
+                edge_type=str(edge_type or "all"),
             )
-            validate_append_event(ev, st.last_timestamp, st.last_event_id)
+            validate_append_event(ev, st.last_timestamp, st.last_event_id, num_nodes=self.config.num_nodes)
 
             pre_src = NodeState(
                 memory=self._memories[ev.source].copy(),
@@ -306,8 +333,7 @@ class ErasureService:
                 )
                 new_anchor_cut = target_anchor
 
-            self.store.begin()
-            try:
+            with self.store.write_transaction(on_uncertain_commit=self._mark_degraded):
                 self.store.insert_event(ev)
 
                 # Journal entry for LateGraph-style dense rolling journal policy
@@ -477,11 +503,19 @@ class ErasureService:
                     self.store.gc_orphan_fragments()
                     new_head_mid = None
 
-                self.store.commit()
-            except Exception:
-                self.store.rollback()
-                raise
+                if self.config.policy != "unsafe_live":
+                    post_check = self.store.measure_budget(self.config.budget_b, include_common_bytes=False)
+                    if not post_check.within_budget:
+                        raise BudgetInfeasibleError(
+                            f"Append commit exceeds hard budget B={self.config.budget_b} "
+                            f"({post_check.total_repair_bytes} bytes required)"
+                        )
+                if self.fault_hook is not None:
+                    self.fault_hook("after_append_sql_staged")
 
+            self._degraded = True
+            if self.fault_hook is not None:
+                self.fault_hook("after_append_commit_before_install")
             self._memories = cand_mem
             self._timestamps = cand_ts
             self._head_position = pos
@@ -491,6 +525,7 @@ class ErasureService:
             self._anchor_manifest_id = new_anchor_mid
             self._head_manifest_id = new_head_mid
             self._journal_min_cut = self.store.get_journal_min_pos() if self.config.policy == "dense_journal" else None
+            self._degraded = False
             return ev
 
     # ------------------------------------------------------------------
@@ -510,6 +545,7 @@ class ErasureService:
         fp = fingerprint_targets(canonical_ids)
 
         with self._gate:
+            self._assert_recovered()
             st = self.store.get_service_state()
 
             # 1. Idempotency lookup
@@ -561,27 +597,23 @@ class ErasureService:
                 resolved_events.append(ev)
 
             if missing_ids or out_of_window_ids:
-                status = "out_of_window" if out_of_window_ids else "not_found"
-                if missing_ids and not out_of_window_ids:
-                    # Check if an earlier receipt already deleted these events (distinct request_id)
-                    status = "not_found"
+                if out_of_window_ids:
+                    status = "out_of_window"
+                else:
+                    # Distinguish already-deleted events (from retained receipts) vs never-existed.
+                    del_epochs = [self.store.find_receipt_for_deleted_event_id(eid) for eid in missing_ids]
+                    status = "already_deleted" if all(ep is not None for ep in del_epochs) else "not_found"
+                    out_ep = max((int(ep) for ep in del_epochs if ep is not None), default=st.active_epoch)
+                # Do not persist unbounded receipts for no-op rejected lookups so callers
+                # cannot exhaust logical repair budget B via not_found/out_of_window spam.
                 rec = Receipt(
                     request_id=request_id,
                     status=status,
                     event_ids=canonical_ids,
                     positions=[e.position for e in resolved_events],
-                    epoch=st.active_epoch,
+                    epoch=out_ep if status == "already_deleted" else st.active_epoch,
                     head=st.head_position,
                 )
-                self.store.begin()
-                try:
-                    self.store.write_receipt(
-                        rec, current_epoch=st.active_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
-                    )
-                    self.store.commit()
-                except Exception:
-                    self.store.rollback()
-                    raise
                 return DeleteResult(
                     receipt=rec,
                     metrics=RepairMetrics(policy=self.config.policy),
@@ -621,17 +653,12 @@ class ErasureService:
                     head=st.head_position,
                     fallback_reason="unsafe_live_no_checkpoint_update",
                 )
-                self.store.begin()
-                try:
+                with self.store.write_transaction(on_uncertain_commit=self._mark_degraded):
                     self.store.delete_event_rows(target_pos_sorted)
                     self.store.write_receipt(
                         rec, current_epoch=new_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
                     )
                     # Intentionally leave active_epoch and stale head_manifest_id unchanged!
-                    self.store.commit()
-                except Exception:
-                    self.store.rollback()
-                    raise
                 self._memories = cand_mem
                 self._timestamps = cand_ts
                 return DeleteResult(
@@ -677,6 +704,8 @@ class ErasureService:
                     anchor_manifest_id=st.anchor_manifest_id,
                     old_head_manifest_id=st.head_manifest_id,
                     fault_hook=self.fault_hook,
+                    base_memories=self._memories,
+                    base_timestamps=self._timestamps,
                 )
             elif self.config.policy == "dense_journal":
                 cand_mem, cand_ts, reuse_map, journal_updates, metrics = plan_dense_journal_repair(
@@ -707,27 +736,33 @@ class ErasureService:
             # 4. Atomic SQLite commit: remove rows, retire stale snapshots, write new head, publish epoch + receipt
             t_commit_total0 = time.perf_counter()
             checkpoint_io_ms = 0.0
-            self.store.begin()
             repaired_head_persisted = True
             bytes_written = 0
             frags_reused = 0
             frags_written = 0
             new_head_mid: int | None = None
-            try:
+            with self.store.write_transaction(on_uncertain_commit=self._mark_degraded):
                 self.store.delete_event_rows(target_pos_sorted)
+                for pos in target_pos_sorted:
+                    self.store.write_tombstone(pos, new_epoch)
 
                 if self.config.policy == "dense_journal":
                     self.store.delete_journal_positions(target_pos_sorted)
-                    for ju in journal_updates:
-                        bytes_written += self.store.upsert_journal_entry(
-                            ju.event,
-                            ju.pre_src,
-                            ju.pre_dst,
-                            ju.post_src,
-                            ju.post_dst,
-                            new_epoch,
-                            index_enabled=self.config.journal_index_enabled,
-                        )
+                    if metrics.fallback_reason is not None:
+                        # On any fallback (journal_evicted, journal_gap, work_limit, missing_head_manifest),
+                        # purge all journal entries >= earliest_pos so no tainted pre/post state survives.
+                        self.store.prune_journal_from(earliest_pos)
+                    else:
+                        for ju in journal_updates:
+                            bytes_written += self.store.upsert_journal_entry(
+                                ju.event,
+                                ju.pre_src,
+                                ju.pre_dst,
+                                ju.post_src,
+                                ju.post_dst,
+                                new_epoch,
+                                index_enabled=self.config.journal_index_enabled,
+                            )
 
                 # Null out head_manifest_id before retiring old manifests so FK constraints hold cleanly
                 self.store.conn.execute(
@@ -786,9 +821,21 @@ class ErasureService:
                     eviction_strategy=eviction_strategy,
                 )
                 if not within:
-                    # Drop optional head snapshot and publish exact replay-on-restart path
+                    # First drop optional head snapshot (preserving replay-on-restart),
+                    # then evict oldest receipts (tombstones preserve erasure truth, I6)
+                    # without lengthening the active receipt string before the budget check.
                     repaired_head_persisted = False
                     fb_reason = metrics.fallback_reason or "budget_replay_on_restart"
+                    self.store.conn.execute(
+                        "UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1"
+                    )
+                    self.store.delete_manifest(new_head_mid)
+                    self.store.gc_orphan_fragments()
+                    new_head_mid = None
+                    if not self.store.measure_budget(self.config.budget_b, include_common_bytes=False).within_budget:
+                        self.store.evict_oldest_receipts_for_budget(
+                            self.config.budget_b, keep_request_id=request_id
+                        )
                     rec = Receipt(
                         request_id=request_id,
                         status="deleted",
@@ -798,27 +845,43 @@ class ErasureService:
                         head=st.head_position,
                         fallback_reason=fb_reason,
                     )
-                    self.store.write_receipt(
-                        rec, current_epoch=new_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
+                    if self.store.measure_budget(self.config.budget_b, include_common_bytes=False).within_budget:
+                        self.store.write_receipt(
+                            rec, current_epoch=new_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
+                        )
+                        if not self.store.measure_budget(self.config.budget_b, include_common_bytes=False).within_budget:
+                            # Revert receipt fallback_reason bloat if it tips over tight B
+                            rec = Receipt(
+                                request_id=request_id,
+                                status="deleted",
+                                event_ids=canonical_ids,
+                                positions=target_pos_sorted,
+                                epoch=new_epoch,
+                                head=st.head_position,
+                                fallback_reason=metrics.fallback_reason,
+                            )
+                            self.store.write_receipt(
+                                rec, current_epoch=new_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
+                            )
+                            self.store.evict_oldest_receipts_for_budget(
+                                self.config.budget_b, keep_request_id=request_id
+                            )
+
+                post_check = self.store.measure_budget(self.config.budget_b, include_common_bytes=False)
+                if not post_check.within_budget:
+                    raise BudgetInfeasibleError(
+                        f"Delete commit exceeds hard budget B={self.config.budget_b} "
+                        f"({post_check.total_repair_bytes} bytes required for mandatory state+receipt)"
                     )
-                    self.store.conn.execute(
-                        "UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1"
-                    )
-                    self.store.delete_manifest(new_head_mid)
-                    self.store.gc_orphan_fragments()
-                    new_head_mid = None
 
                 if self.fault_hook is not None:
                     self.fault_hook("after_sql_staged")
                 if self.fault_hook is not None:
                     self.fault_hook("during_commit")
 
-                self.store.commit()
-            except Exception:
-                self.store.rollback()
-                raise
             commit_ms = (time.perf_counter() - t_commit_total0) * 1000.0
 
+            self._degraded = True
             if self.fault_hook is not None:
                 self.fault_hook("after_commit_before_install")
 
@@ -830,6 +893,7 @@ class ErasureService:
             self._journal_min_cut = (
                 self.store.get_journal_min_pos() if self.config.policy == "dense_journal" else None
             )
+            self._degraded = False
 
             if self.fault_hook is not None:
                 self.fault_hook("after_commit_before_reply")
@@ -867,8 +931,28 @@ class ErasureService:
     # Scoring & inspection
     # ------------------------------------------------------------------
 
-    def predict(self, source: int, destination: int, query_timestamp: float) -> float:
+    def predict(self, source: int, destination: int, query_timestamp: float, *, edge_type: str = "all") -> float:
         with self._gate:
+            self._assert_recovered()
+            if hasattr(self.kernel, "score_with_attn"):
+                all_mems = [self._memories[n] for n in range(self.config.num_nodes)]
+                all_ts = [float(self._timestamps[n]) for n in range(self.config.num_nodes)]
+                nbrs = {
+                    source: self.store.recent_neighbors(source, self._head_position, self.config.top_k, edge_type=edge_type),
+                    destination: self.store.recent_neighbors(destination, self._head_position, self.config.top_k, edge_type=edge_type),
+                }
+                sc, _, _, _ = self.kernel.score_with_attn(
+                    src_id=source,
+                    dst_id=destination,
+                    all_memories=all_mems,
+                    all_timestamps=all_ts,
+                    all_neighbors=nbrs,
+                    query_timestamp=float(query_timestamp),
+                    head_position=self._head_position,
+                    epoch=self._active_epoch,
+                    top_k=self.config.top_k,
+                )
+                return float(sc)
             s_state = NodeState(
                 memory=self._memories[source].copy(),
                 last_timestamp=float(self._timestamps[source]),
@@ -877,33 +961,51 @@ class ErasureService:
                 memory=self._memories[destination].copy(),
                 last_timestamp=float(self._timestamps[destination]),
             )
-            s_nbrs = self.store.recent_neighbors(source, self._head_position, self.config.top_k)
-            d_nbrs = self.store.recent_neighbors(destination, self._head_position, self.config.top_k)
+            s_nbrs = self.store.recent_neighbors(source, self._head_position, self.config.top_k, edge_type=edge_type)
+            d_nbrs = self.store.recent_neighbors(destination, self._head_position, self.config.top_k, edge_type=edge_type)
             return self.kernel.score(s_state, d_state, s_nbrs, d_nbrs, float(query_timestamp))
 
     def snapshot_state(self, probes: list[Probe] | None = None) -> StateSnapshot:
         with self._gate:
+            self._assert_recovered()
             nbrs = self.store.all_recent_neighbors(
                 self.config.num_nodes, self._head_position, self.config.top_k
             )
             scores: dict[tuple[int, int, float], float] = {}
             if probes:
-                for p in probes:
-                    s_state = NodeState(
-                        memory=self._memories[p.source].copy(),
-                        last_timestamp=float(self._timestamps[p.source]),
-                    )
-                    d_state = NodeState(
-                        memory=self._memories[p.destination].copy(),
-                        last_timestamp=float(self._timestamps[p.destination]),
-                    )
-                    scores[(p.source, p.destination, p.timestamp)] = self.kernel.score(
-                        s_state,
-                        d_state,
-                        nbrs.get(p.source, []),
-                        nbrs.get(p.destination, []),
-                        float(p.timestamp),
-                    )
+                if hasattr(self.kernel, "score_with_attn"):
+                    all_mems = [self._memories[n] for n in range(self.config.num_nodes)]
+                    all_ts = [float(self._timestamps[n]) for n in range(self.config.num_nodes)]
+                    for p in probes:
+                        sc, _, _, _ = self.kernel.score_with_attn(
+                            src_id=p.source,
+                            dst_id=p.destination,
+                            all_memories=all_mems,
+                            all_timestamps=all_ts,
+                            all_neighbors=nbrs,
+                            query_timestamp=float(p.timestamp),
+                            head_position=self._head_position,
+                            epoch=self._active_epoch,
+                            top_k=self.config.top_k,
+                        )
+                        scores[(p.source, p.destination, p.timestamp)] = float(sc)
+                else:
+                    for p in probes:
+                        s_state = NodeState(
+                            memory=self._memories[p.source].copy(),
+                            last_timestamp=float(self._timestamps[p.source]),
+                        )
+                        d_state = NodeState(
+                            memory=self._memories[p.destination].copy(),
+                            last_timestamp=float(self._timestamps[p.destination]),
+                        )
+                        scores[(p.source, p.destination, p.timestamp)] = self.kernel.score(
+                            s_state,
+                            d_state,
+                            nbrs.get(p.source, []),
+                            nbrs.get(p.destination, []),
+                            float(p.timestamp),
+                        )
             return StateSnapshot(
                 memories=np.array(self._memories, dtype=np.float32, copy=True),
                 timestamps=np.array(self._timestamps, dtype=np.float64, copy=True),

@@ -274,6 +274,122 @@ class FrozenTGNKernel:
         return cls.from_bytes(Path(path).read_bytes())
 
 
+def sample_bipartite_negative(
+    rng: np.random.Generator,
+    src: int,
+    pos_dst: int,
+    dest_pool: tuple[int, ...] | list[int],
+    positive_dsts_at_t: set[int] | frozenset[int] | None = None,
+) -> int:
+    """Sample a negative destination strictly from the destination/item partition.
+
+    Excludes ``src`` (no self-loops), ``pos_dst``, and any other true positive
+    destination for ``src`` at the same timestamp.
+    """
+    forbidden = set(positive_dsts_at_t) if positive_dsts_at_t else set()
+    forbidden.add(int(src))
+    forbidden.add(int(pos_dst))
+    n = len(dest_pool)
+    if n == 0:
+        raise ValueError("dest_pool must be non-empty for bipartite negative sampling")
+    for _ in range(32):
+        cand = int(dest_pool[int(rng.integers(0, n))])
+        if cand not in forbidden:
+            return cand
+    eligible = [int(d) for d in dest_pool if int(d) not in forbidden]
+    if not eligible:
+        raise ValueError(f"No eligible negative destination for src={src} in pool of size {n}")
+    return eligible[int(rng.integers(0, len(eligible)))]
+
+
+def sample_historical_negative(
+    rng: np.random.Generator,
+    src: int,
+    pos_dst: int,
+    user_hist_dests: set[int],
+    seen_dests: list[int],
+    dest_pool: tuple[int, ...],
+    positive_dsts_at_t: set[int] | frozenset[int] | None = None,
+) -> tuple[int, bool]:
+    """Historical negative sampling (Poursafaei et al., NeurIPS 2022).
+
+    Prefers a previously interacted destination of ``src`` that is not a true positive
+    at the current timestamp; falls back to a previously seen item in ``seen_dests``
+    (or ``dest_pool`` before history accumulates). Returns ``(neg_dst, used_user_hist)``.
+    """
+    forbidden = set(positive_dsts_at_t) if positive_dsts_at_t else set()
+    forbidden.add(int(src))
+    forbidden.add(int(pos_dst))
+    u_cands = [int(d) for d in sorted(user_hist_dests) if int(d) not in forbidden]
+    if u_cands:
+        return u_cands[int(rng.integers(0, len(u_cands)))], True
+    if seen_dests:
+        s_cands = [int(d) for d in seen_dests if int(d) not in forbidden]
+        if s_cands:
+            return s_cands[int(rng.integers(0, len(s_cands)))], False
+    return sample_bipartite_negative(rng, src, pos_dst, dest_pool, forbidden), False
+
+
+def build_positive_dsts_by_src_ts(events: list[Event]) -> dict[tuple[int, float], frozenset[int]]:
+    """Map ``(src, timestamp)`` to all true destination nodes observed at that timestamp."""
+    acc: dict[tuple[int, float], set[int]] = {}
+    for ev in events:
+        acc.setdefault((int(ev.source), float(ev.timestamp)), set()).add(int(ev.destination))
+    return {k: frozenset(v) for k, v in acc.items()}
+
+
+def audit_jodie_csv(csv_path: str | Path, *, expected_feature_dim: int | None = None) -> dict[str, Any]:
+    """Count exact complete vs malformed/truncated events in a JODIE CSV (excluding header)."""
+    path = Path(csv_path)
+    if not path.exists():
+        raise DatasetUnavailableError(f"CSV dataset file not found: {path}")
+    complete = 0
+    malformed = 0
+    malformed_rows: list[dict[str, int]] = []
+    users: set[str] = set()
+    items: set[str] = set()
+    t_min: float | None = None
+    t_max: float | None = None
+    inferred_dim = expected_feature_dim
+    with path.open("r", encoding="utf-8") as fh:
+        reader = csv.reader(fh)
+        header = next(reader, None)
+        if header is None:
+            raise ValueError(f"Empty CSV: {path}")
+        for row_idx, row in enumerate(reader, start=1):
+            if not row:
+                continue
+            if len(row) < 5:
+                malformed += 1
+                malformed_rows.append({"row": row_idx, "feat_len": max(0, len(row) - 4)})
+                continue
+            flen = len(row) - 4
+            if inferred_dim is None:
+                inferred_dim = flen
+            if flen != inferred_dim:
+                malformed += 1
+                malformed_rows.append({"row": row_idx, "feat_len": flen})
+                continue
+            users.add(row[0])
+            items.add(row[1])
+            t = float(row[2])
+            t_min = t if t_min is None else min(t_min, t)
+            t_max = t if t_max is None else max(t_max, t)
+            complete += 1
+    return {
+        "path": str(path),
+        "header_excluded": True,
+        "complete_events": complete,
+        "skipped_malformed_rows": malformed,
+        "malformed_details": malformed_rows[:10],
+        "unique_users": len(users),
+        "unique_items": len(items),
+        "feature_dim": int(inferred_dim or 0),
+        "t_min": t_min,
+        "t_max": t_max,
+    }
+
+
 def average_precision_score_simple(y_true: list[int], y_score: list[float]) -> float:
     """Dependency-free exact Average Precision."""
     if not y_true:
@@ -318,10 +434,14 @@ def train_and_freeze_tgn(
     lr: float = 3e-3,
     top_k: int = 5,
     seed: int = 17,
+    dest_node_ids: tuple[int, ...] | None = None,
 ) -> tuple[FrozenTGNKernel, TrainingSummary]:
     """Train a compact TGN chronologically on train_events, evaluate AP on val_events, then freeze."""
     configure_deterministic_cpu(seed=seed, num_threads=1)
     rng = np.random.default_rng(seed)
+    pos_by_src_ts = build_positive_dsts_by_src_ts(train_events)
+    default_pool = tuple(range(num_nodes))
+    neg_pool = dest_node_ids if dest_node_ids else default_pool
 
     module = TGNModule(
         memory_dim=memory_dim,
@@ -352,10 +472,14 @@ def train_and_freeze_tgn(
             s_mem = mem[ev.source : ev.source + 1]
             d_mem = mem[ev.destination : ev.destination + 1]
 
-            # Sample deterministic negative destination
-            neg_dst = int(rng.integers(0, num_nodes - 1))
-            if neg_dst >= ev.destination:
-                neg_dst += 1
+            # Sample deterministic negative destination (strictly bipartite when dest_node_ids given)
+            neg_dst = sample_bipartite_negative(
+                rng,
+                ev.source,
+                ev.destination,
+                neg_pool,
+                pos_by_src_ts.get((ev.source, ev.timestamp)),
+            )
             neg_mem = mem[neg_dst : neg_dst + 1]
 
             s_nbr = module.aggregate_neighbors(nbr_lists[ev.source], ev.timestamp).unsqueeze(0)
@@ -417,6 +541,7 @@ def train_and_freeze_tgn(
         eval_events=val_events,
         top_k=top_k,
         seed=seed + 1000,
+        dest_node_ids=dest_node_ids,
     )
     summary = TrainingSummary(
         model_id=model_id,
@@ -439,11 +564,14 @@ def evaluate_stream_ap(
     eval_events: list[Event],
     top_k: int = 5,
     seed: int = 999,
+    dest_node_ids: tuple[int, ...] | None = None,
 ) -> float:
     """Compute chronological link prediction AP using deterministic negative sampling."""
     if not eval_events:
         return 0.0
     rng = np.random.default_rng(seed)
+    pos_by_src_ts = build_positive_dsts_by_src_ts(eval_events)
+    neg_pool = dest_node_ids if dest_node_ids else tuple(range(num_nodes))
     memories = np.zeros((num_nodes, kernel.memory_dim), dtype=np.float32)
     timestamps = np.zeros(num_nodes, dtype=np.float64)
     nbrs: dict[int, list[NeighborEntry]] = {n: [] for n in range(num_nodes)}
@@ -466,9 +594,13 @@ def evaluate_stream_ap(
     for ev in eval_events:
         ps = NodeState(memories[ev.source].copy(), float(timestamps[ev.source]))
         pd = NodeState(memories[ev.destination].copy(), float(timestamps[ev.destination]))
-        neg_dst = int(rng.integers(0, num_nodes - 1))
-        if neg_dst >= ev.destination:
-            neg_dst += 1
+        neg_dst = sample_bipartite_negative(
+            rng,
+            ev.source,
+            ev.destination,
+            neg_pool,
+            pos_by_src_ts.get((ev.source, ev.timestamp)),
+        )
         pn = NodeState(memories[neg_dst].copy(), float(timestamps[neg_dst]))
 
         pos_s = kernel.score(ps, pd, nbrs[ev.source], nbrs[ev.destination], ev.timestamp)
@@ -507,6 +639,10 @@ class LoadedTemporalDataset:
     probes: list[Probe]
     excluded_self_loops: int
     source_description: str
+    is_bipartite: bool = False
+    source_node_ids: tuple[int, ...] = ()
+    dest_node_ids: tuple[int, ...] = ()
+    skipped_malformed_rows: int = 0
 
 
 def _split_stream(
@@ -519,6 +655,10 @@ def _split_stream(
     val_frac: float = 0.15,
     probe_count: int = 24,
     seed: int = 17,
+    is_bipartite: bool = False,
+    source_node_ids: tuple[int, ...] = (),
+    dest_node_ids: tuple[int, ...] = (),
+    skipped_malformed_rows: int = 0,
 ) -> LoadedTemporalDataset:
     prepared = canonicalize_events(raw_events, start_position=1, is_post_deploy=True, reject_self_loops=True)
     all_ev = prepared.events
@@ -566,14 +706,17 @@ def _split_stream(
     max_t = post_events[-1].timestamp if post_events else 1.0
     probes: list[Probe] = []
     tail_sample = post_events[-min(len(post_events), probe_count // 2) :]
+    probe_pool = dest_node_ids if (is_bipartite and dest_node_ids) else tuple(range(prepared.num_nodes))
+    pos_by_src_ts = build_positive_dsts_by_src_ts(prefix_events + post_events)
     for ev in tail_sample:
         probes.append(Probe(ev.source, ev.destination, max_t + 1.0, label=1))
-        neg_dst = int(rng.integers(0, max(2, prepared.num_nodes) - 1))
-        if neg_dst >= ev.source:
-            neg_dst += 1
-        neg_dst = min(neg_dst, prepared.num_nodes - 1)
-        if neg_dst == ev.source:
-            neg_dst = (ev.source + 1) % prepared.num_nodes
+        neg_dst = sample_bipartite_negative(
+            rng,
+            ev.source,
+            ev.destination,
+            probe_pool,
+            pos_by_src_ts.get((ev.source, ev.timestamp)),
+        )
         probes.append(Probe(ev.source, neg_dst, max_t + 1.0, label=0))
 
     return LoadedTemporalDataset(
@@ -588,6 +731,10 @@ def _split_stream(
         probes=probes,
         excluded_self_loops=prepared.excluded_self_loops,
         source_description=source_description,
+        is_bipartite=is_bipartite,
+        source_node_ids=source_node_ids,
+        dest_node_ids=dest_node_ids,
+        skipped_malformed_rows=skipped_malformed_rows,
     )
 
 
@@ -605,12 +752,21 @@ def load_csv_dataset(
         raise DatasetUnavailableError(f"CSV dataset file not found: {path}")
     raw: list[tuple[float, str, int, int, np.ndarray]] = []
     node_map: dict[tuple[str, str], int] = {}
+    user_ids: set[int] = set()
+    item_ids: set[int] = set()
+    skipped_malformed = 0
+    expected_full_len: int | None = None
 
     def _nid(role: str, val: str) -> int:
         key = (role, val)
         if key not in node_map:
             node_map[key] = len(node_map)
-        return node_map[key]
+        nid = node_map[key]
+        if role == "u":
+            user_ids.add(nid)
+        else:
+            item_ids.add(nid)
+        return nid
 
     with path.open("r", encoding="utf-8") as fh:
         reader = csv.reader(fh)
@@ -618,9 +774,16 @@ def load_csv_dataset(
         if header is None:
             raise ValueError(f"Empty CSV: {path}")
         for idx, row in enumerate(reader):
-            if max_events is not None and idx >= max_events:
+            if max_events is not None and len(raw) >= max_events:
                 break
-            if len(row) < 4:
+            if len(row) < 5:
+                skipped_malformed += 1
+                continue
+            flen = len(row) - 4
+            if expected_full_len is None:
+                expected_full_len = flen
+            elif flen != expected_full_len:
+                skipped_malformed += 1
                 continue
             src = _nid("u", row[0])
             dst = _nid("i", row[1])
@@ -635,8 +798,12 @@ def load_csv_dataset(
         raw,
         name=name,
         is_synthetic=False,
-        source_description=f"local CSV {path} (first {len(raw)} events)",
+        source_description=f"local CSV {path} (first {len(raw)} complete events)",
         seed=seed,
+        is_bipartite=True,
+        source_node_ids=tuple(sorted(user_ids)),
+        dest_node_ids=tuple(sorted(item_ids)),
+        skipped_malformed_rows=skipped_malformed,
     )
 
 
@@ -679,12 +846,14 @@ def load_real_dataset(
     dsts = data.dst[:n].numpy()
     ts_arr = data.t[:n].numpy()
     msgs = data.msg[:n].numpy()
+    source_ids = {int(raw): i for i, raw in enumerate(np.unique(srcs))}
+    dest_ids = {int(raw): i for i, raw in enumerate(np.unique(dsts), start=len(source_ids))}
     raw: list[tuple[float, str, int, int, np.ndarray]] = []
     for i in range(n):
         f = np.zeros(feature_dim, dtype=np.float32)
         m_len = min(feature_dim, msgs.shape[1])
         f[:m_len] = msgs[i, :m_len]
-        raw.append((float(ts_arr[i]), f"{lname}-{i:07d}", int(srcs[i]), int(dsts[i]), f))
+        raw.append((float(ts_arr[i]), f"{lname}-{i:07d}", source_ids[int(srcs[i])], dest_ids[int(dsts[i])], f))
 
     return _split_stream(
         raw,
@@ -692,6 +861,9 @@ def load_real_dataset(
         is_synthetic=False,
         source_description=f"PyG JODIEDataset({lname}, first {n} events)",
         seed=seed,
+        is_bipartite=True,
+        source_node_ids=tuple(source_ids.values()),
+        dest_node_ids=tuple(dest_ids.values()),
     )
 
 

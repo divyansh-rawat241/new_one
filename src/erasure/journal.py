@@ -91,11 +91,22 @@ def plan_dense_journal_repair(
 
     events = store.read_range(earliest, head_position)
     journal_records = store.read_journal_range(earliest, head_position, config.memory_dim)
+    active_epoch = store.get_service_state().active_epoch
 
-    # Verify journal completeness over the repair span
+    # Verify journal completeness and epoch/timestamp integrity over the repair span
     bytes_loaded = 0
     for ev in events:
-        if ev.position not in journal_records:
+        record = journal_records.get(ev.position)
+        fb_corrupt: str | None = None
+        if record is None or (record.event_id, record.source, record.destination) != (
+            ev.event_id, ev.source, ev.destination,
+        ):
+            fb_corrupt = "journal_gap"
+        elif record.epoch < 0 or record.epoch > active_epoch:
+            fb_corrupt = "journal_corrupt_epoch"
+        elif float(record.post_src.last_timestamp) != float(ev.timestamp) or float(record.post_dst.last_timestamp) != float(ev.timestamp):
+            fb_corrupt = "journal_corrupt_timestamp"
+        if fb_corrupt is not None:
             mem, ts, reuse, fb_metrics = plan_full_replay(
                 store,
                 kernel,
@@ -105,7 +116,7 @@ def plan_dense_journal_repair(
                 anchor_cut=anchor_cut,
                 anchor_manifest_id=anchor_manifest_id,
                 fault_hook=fault_hook,
-                fallback_reason="journal_gap",
+                fallback_reason=fb_corrupt,
                 reuse_unchanged_shards=False,
             )
             return mem, ts, reuse, [], fb_metrics

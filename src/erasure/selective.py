@@ -85,6 +85,8 @@ def plan_selective_repair(
     anchor_manifest_id: int,
     old_head_manifest_id: int | None,
     fault_hook: FaultHook | None = None,
+    base_memories: np.ndarray | None = None,
+    base_timestamps: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, dict[int, int], RepairMetrics]:
     """Repair head state using dependency-aware sparse checkpoint reuse.
 
@@ -322,26 +324,36 @@ def plan_selective_repair(
     for nid in first_affected:
         affected_by_shard.setdefault(config.shard_of(nid), []).append(nid)
 
-    repaired_mem = np.zeros((config.num_nodes, config.memory_dim), dtype=np.float32)
-    repaired_ts = np.zeros((config.num_nodes,), dtype=np.float64)
+    repaired_mem = (
+        np.array(base_memories, dtype=np.float32, copy=True)
+        if base_memories is not None
+        else np.zeros((config.num_nodes, config.memory_dim), dtype=np.float32)
+    )
+    repaired_ts = (
+        np.array(base_timestamps, dtype=np.float64, copy=True)
+        if base_timestamps is not None
+        else np.zeros((config.num_nodes,), dtype=np.float64)
+    )
     reuse_map: dict[int, int] = {}
     t_recon0 = time.perf_counter()
 
     for sid in range(config.num_shards()):
         start, end = config.shard_bounds(sid)
         if sid not in affected_by_shard:
-            # Clean shard: reuse exact fragment ID from old head without rewriting!
+            # Clean shard: reuse exact fragment ID from old head without rewriting or decoding!
             if sid in old_head_frag_map:
                 reuse_map[sid] = old_head_frag_map[sid]
-            smem, sts = old_head_reader.get_shard_arrays(sid)
-            repaired_mem[start:end] = smem
-            repaired_ts[start:end] = sts
+            if base_memories is None or base_timestamps is None:
+                smem, sts = old_head_reader.get_shard_arrays(sid)
+                repaired_mem[start:end] = smem
+                repaired_ts[start:end] = sts
             states_reused += end - start
         else:
-            # Mixed shard: copy unaffected rows from old head, reconstruct affected rows
-            smem, sts = old_head_reader.get_shard_arrays(sid)
-            repaired_mem[start:end] = smem
-            repaired_ts[start:end] = sts
+            # Mixed shard: copy unaffected rows from live base (or old head), reconstruct affected rows
+            if base_memories is None or base_timestamps is None:
+                smem, sts = old_head_reader.get_shard_arrays(sid)
+                repaired_mem[start:end] = smem
+                repaired_ts[start:end] = sts
             affected_set = set(affected_by_shard[sid])
             for nid in range(start, end):
                 if nid not in affected_set:

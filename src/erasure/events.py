@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from math import isfinite
 
 import numpy as np
 
@@ -79,8 +80,14 @@ def validate_append_event(
     event: Event,
     last_timestamp: float | None,
     last_event_id: str | None,
+    *,
+    num_nodes: int | None = None,
 ) -> None:
-    """Enforce no self-loops and strict non-decreasing (timestamp, event_id) order."""
+    """Validate the endpoint domain and strictly increasing (timestamp, event_id) keys."""
+    if num_nodes is not None and not (0 <= event.source < num_nodes and 0 <= event.destination < num_nodes):
+        raise ValueError(f"Event {event.event_id} endpoints must be in [0, {num_nodes})")
+    if not isfinite(event.timestamp):
+        raise ValueError(f"Event {event.event_id} timestamp must be finite")
     if event.source == event.destination:
         raise SelfLoopEventError(
             f"Self-loop rejected for event_id={event.event_id} node={event.source}"
@@ -131,6 +138,7 @@ def build_neighbors_from_events(
                     timestamp=ev.timestamp,
                     neighbor_id=ev.destination,
                     features=ev.features,
+                    edge_type=ev.edge_type,
                 )
             )
         if len(by_node[ev.destination]) < top_k:
@@ -141,6 +149,7 @@ def build_neighbors_from_events(
                     timestamp=ev.timestamp,
                     neighbor_id=ev.source,
                     features=ev.features,
+                    edge_type=ev.edge_type,
                 )
             )
     return {n: list(by_node.get(n, [])) for n in range(num_nodes)}

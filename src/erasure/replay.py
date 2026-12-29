@@ -134,7 +134,7 @@ def compare_states(
     """Compare memory bytes, timestamps, ordered neighbor IDs/features, and probe scores."""
     details: list[str] = []
 
-    if actual.memories.shape != expected.memories.shape:
+    if actual.memories.shape != expected.memories.shape or actual.timestamps.shape != expected.timestamps.shape:
         return ComparisonResult(
             exact_match=False,
             memory_byte_mismatches=actual.memories.size,
@@ -142,7 +142,7 @@ def compare_states(
             neighbor_mismatches=len(expected.neighbors),
             max_memory_abs_diff=float("inf"),
             max_score_abs_diff=float("inf"),
-            details=[f"Memory shape mismatch: {actual.memories.shape} != {expected.memories.shape}"],
+            details=["Memory or timestamp shape differs from the reference"],
         )
 
     mem_mismatches = 0
@@ -177,11 +177,16 @@ def compare_states(
                     f"actual={[(t[0], t[3]) for t in a_list]} != expected={[(t[0], t[3]) for t in e_list]}"
                 )
 
-    max_score_diff = 0.0
-    score_mismatches = 0
-    common_probes = set(actual.probe_scores.keys()) & set(expected.probe_scores.keys())
+    actual_probes, expected_probes = set(actual.probe_scores), set(expected.probe_scores)
+    score_mismatches = len(actual_probes ^ expected_probes)
+    max_score_diff = float("inf") if score_mismatches else 0.0
+    if score_mismatches and len(details) < 5:
+        details.append(f"Probe key mismatch: {score_mismatches} missing or unexpected scores")
+    common_probes = actual_probes & expected_probes
     for key in sorted(common_probes):
         d = abs(actual.probe_scores[key] - expected.probe_scores[key])
+        if not np.isfinite(d):
+            d = float("inf")
         if d > max_score_diff:
             max_score_diff = d
         if d > score_tol:
@@ -191,8 +196,11 @@ def compare_states(
                     f"probe {key} score mismatch: {actual.probe_scores[key]:.8f} != {expected.probe_scores[key]:.8f}"
                 )
 
+    if actual.head_position != expected.head_position and len(details) < 5:
+        details.append(f"Head mismatch: {actual.head_position} != {expected.head_position}")
     exact = (
-        mem_mismatches == 0
+        actual.head_position == expected.head_position
+        and mem_mismatches == 0
         and ts_mismatches == 0
         and nbr_mismatches == 0
         and score_mismatches == 0

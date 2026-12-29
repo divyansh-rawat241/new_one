@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import bisect
 import json
 import os
 import sqlite3
-from dataclasses import dataclass
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -38,6 +41,7 @@ from erasure.types import (
 )
 
 FaultHook = Callable[[str], None]
+JOURNAL_TRUST_SCHEMA_VERSION = 1
 
 
 @dataclass(frozen=True)
@@ -113,6 +117,12 @@ class ServiceStateRow:
     replay_on_restart: bool
     retry_ttl_epochs: int
     journal_min_cut: int | None
+    feature_dim: int = 0
+    checkpoint_interval: int = 20
+    anchor_rollover_chunk: int = 10
+    top_k: int = 5
+    work_limit: int = 10000
+    journal_index_enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -147,10 +157,16 @@ CREATE TABLE IF NOT EXISTS events (
     source INTEGER NOT NULL,
     destination INTEGER NOT NULL,
     feature_blob BLOB NOT NULL,
-    is_post_deploy INTEGER NOT NULL
+    is_post_deploy INTEGER NOT NULL,
+    edge_type TEXT NOT NULL DEFAULT 'all'
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_event_id ON events(event_id);
+
+CREATE TABLE IF NOT EXISTS tombstones (
+    position INTEGER PRIMARY KEY,
+    deletion_epoch INTEGER NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS incidence (
     node_id INTEGER NOT NULL,
@@ -210,7 +226,13 @@ CREATE TABLE IF NOT EXISTS service_state (
     codec_version INTEGER NOT NULL,
     replay_on_restart INTEGER NOT NULL,
     retry_ttl_epochs INTEGER NOT NULL,
-    journal_min_cut INTEGER
+    journal_min_cut INTEGER,
+    feature_dim INTEGER NOT NULL DEFAULT 0,
+    checkpoint_interval INTEGER NOT NULL DEFAULT 20,
+    anchor_rollover_chunk INTEGER NOT NULL DEFAULT 10,
+    top_k INTEGER NOT NULL DEFAULT 5,
+    work_limit INTEGER NOT NULL DEFAULT 10000,
+    journal_index_enabled INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS deletion_receipts (
@@ -257,14 +279,53 @@ CREATE TABLE IF NOT EXISTS model_blobs (
 class SQLiteStore:
     """Durable SQLite store enforcing WAL mode, synchronous=FULL, and foreign keys."""
 
-    def __init__(self, db_path: str | Path) -> None:
+    def __init__(self, db_path: str | Path, *, check_same_thread: bool = True) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         # isolation_level=None lets us manage BEGIN IMMEDIATE / COMMIT / ROLLBACK explicitly.
-        self.conn = sqlite3.connect(str(self.db_path), isolation_level=None)
+        self.conn = sqlite3.connect(
+            str(self.db_path),
+            isolation_level=None,
+            check_same_thread=check_same_thread,
+        )
         self.conn.row_factory = sqlite3.Row
         self.journal_mode, self.synchronous_level = self._configure_pragmas()
         self.conn.executescript(_SCHEMA_SQL)
+        self._ensure_schema_migrations()
+
+    def _ensure_schema_migrations(self) -> None:
+        """Idempotently add newer columns when opening legacy SQLite DBs."""
+        ev_cols = {str(r["name"]) for r in self.conn.execute("PRAGMA table_info(events)").fetchall()}
+        if "edge_type" not in ev_cols:
+            self.conn.execute("ALTER TABLE events ADD COLUMN edge_type TEXT NOT NULL DEFAULT 'all'")
+        st_cols = {str(r["name"]) for r in self.conn.execute("PRAGMA table_info(service_state)").fetchall()}
+        migrations = [
+            ("feature_dim", "INTEGER NOT NULL DEFAULT 0"),
+            ("checkpoint_interval", "INTEGER NOT NULL DEFAULT 20"),
+            ("anchor_rollover_chunk", "INTEGER NOT NULL DEFAULT 10"),
+            ("top_k", "INTEGER NOT NULL DEFAULT 5"),
+            ("work_limit", "INTEGER NOT NULL DEFAULT 10000"),
+            ("journal_index_enabled", "INTEGER NOT NULL DEFAULT 1"),
+        ]
+        for col, ddl in migrations:
+            if col not in st_cols:
+                self.conn.execute(f"ALTER TABLE service_state ADD COLUMN {col} {ddl}")
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS tombstones (position INTEGER PRIMARY KEY, deletion_epoch INTEGER NOT NULL)"
+        )
+        if self.conn.execute("PRAGMA user_version").fetchone()[0] < JOURNAL_TRUST_SCHEMA_VERSION:
+            self.begin()
+            try:
+                if self.conn.execute("PRAGMA user_version").fetchone()[0] < JOURNAL_TRUST_SCHEMA_VERSION:
+                    # Legacy fallback commits could leave stale but complete journal suffixes.
+                    self.conn.execute("DELETE FROM journal_index")
+                    self.conn.execute("DELETE FROM journal_entries")
+                    self.conn.execute("UPDATE service_state SET journal_min_cut = NULL")
+                    self.conn.execute(f"PRAGMA user_version = {JOURNAL_TRUST_SCHEMA_VERSION}")
+                self.commit()
+            except BaseException:
+                self.rollback()
+                raise
 
     def _configure_pragmas(self) -> tuple[str, int]:
         self.conn.execute("PRAGMA busy_timeout = 5000;")
@@ -315,6 +376,12 @@ class SQLiteStore:
             replay_on_restart=bool(row["replay_on_restart"]),
             retry_ttl_epochs=int(row["retry_ttl_epochs"]),
             journal_min_cut=int(row["journal_min_cut"]) if row["journal_min_cut"] is not None else None,
+            feature_dim=int(row["feature_dim"]),
+            checkpoint_interval=int(row["checkpoint_interval"]),
+            anchor_rollover_chunk=int(row["anchor_rollover_chunk"]),
+            top_k=int(row["top_k"]),
+            work_limit=int(row["work_limit"]),
+            journal_index_enabled=bool(row["journal_index_enabled"]),
         )
 
     def verify_compatibility(self, config: ServiceConfig) -> None:
@@ -332,6 +399,10 @@ class SQLiteStore:
                 f"Shape mismatch: store=({state.num_nodes},{state.memory_dim}) "
                 f"!= config=({config.num_nodes},{config.memory_dim})"
             )
+        if state.feature_dim not in (0, config.feature_dim):
+            raise IncompatibleModelError(
+                f"Feature dim mismatch: store={state.feature_dim} != config={config.feature_dim}"
+            )
         if state.policy != config.policy:
             raise IncompatibleModelError(
                 f"Policy mismatch: store={state.policy} != config={config.policy}"
@@ -340,6 +411,38 @@ class SQLiteStore:
             raise IncompatibleModelError(
                 f"Constraint mismatch: store=(H={state.horizon_h},B={state.budget_b}) "
                 f"!= config=(H={config.horizon_h},B={config.budget_b})"
+            )
+        if state.shard_size != config.shard_size:
+            raise IncompatibleModelError(
+                f"Shard size mismatch: store={state.shard_size} != config={config.shard_size}"
+            )
+        if state.top_k != config.top_k:
+            raise IncompatibleModelError(
+                f"top_k mismatch: store={state.top_k} != config={config.top_k}"
+            )
+        if state.checkpoint_interval != config.checkpoint_interval:
+            raise IncompatibleModelError(
+                f"checkpoint_interval mismatch: store={state.checkpoint_interval} != config={config.checkpoint_interval}"
+            )
+        if state.anchor_rollover_chunk != config.anchor_rollover_chunk:
+            raise IncompatibleModelError(
+                f"anchor_rollover_chunk mismatch: store={state.anchor_rollover_chunk} != config={config.anchor_rollover_chunk}"
+            )
+        if state.work_limit != config.work_limit:
+            raise IncompatibleModelError(
+                f"work_limit mismatch: store={state.work_limit} != config={config.work_limit}"
+            )
+        if state.retry_ttl_epochs != config.retry_ttl_epochs:
+            raise IncompatibleModelError(
+                f"retry_ttl_epochs mismatch: store={state.retry_ttl_epochs} != config={config.retry_ttl_epochs}"
+            )
+        if bool(state.journal_index_enabled) != bool(config.journal_index_enabled):
+            raise IncompatibleModelError(
+                f"journal_index_enabled mismatch: store={state.journal_index_enabled} != config={config.journal_index_enabled}"
+            )
+        if state.config_hash != config.config_hash():
+            raise IncompatibleModelError(
+                f"config_hash mismatch: store={state.config_hash} != config={config.config_hash()}"
             )
 
     def begin(self) -> None:
@@ -351,6 +454,28 @@ class SQLiteStore:
     def rollback(self) -> None:
         if self.conn.in_transaction:
             self.conn.execute("ROLLBACK;")
+
+    @contextmanager
+    def write_transaction(self, *, on_uncertain_commit: Callable[[], None] | None = None) -> Iterator[None]:
+        """Roll back on any interruption, including interrupts before COMMIT."""
+        if self.conn.in_transaction:
+            raise sqlite3.OperationalError("A write transaction is already active")
+        try:
+            self.begin()
+            yield
+        except BaseException:
+            self.rollback()
+            raise
+        if not self.conn.in_transaction:
+            return  # The caller explicitly abandoned this attempt.
+        try:
+            self.commit()
+        except BaseException:
+            if self.conn.in_transaction:
+                self.rollback()
+            elif on_uncertain_commit is not None:
+                on_uncertain_commit()
+            raise
 
     def wal_checkpoint_truncate(self) -> None:
         """Explicitly checkpoint WAL pages (used only at controlled measurement points)."""
@@ -687,8 +812,8 @@ class SQLiteStore:
         blob = event.feature_bytes()
         self.conn.execute(
             """
-            INSERT INTO events (position, event_id, timestamp, source, destination, feature_blob, is_post_deploy)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO events (position, event_id, timestamp, source, destination, feature_blob, is_post_deploy, edge_type)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 event.position,
@@ -698,6 +823,7 @@ class SQLiteStore:
                 int(event.destination),
                 blob,
                 1 if event.is_post_deploy else 0,
+                str(event.edge_type or "all"),
             ),
         )
         self.conn.execute(
@@ -714,8 +840,110 @@ class SQLiteStore:
             self.conn.execute("DELETE FROM events WHERE position = ?", (pos,))
             self.conn.execute("DELETE FROM incidence WHERE position = ?", (pos,))
 
+    def write_tombstone(self, position: int, deletion_epoch: int) -> None:
+        """Persist minimal payload-free tombstone without overwriting an existing epoch."""
+        self.conn.execute(
+            "INSERT OR IGNORE INTO tombstones (position, deletion_epoch) VALUES (?, ?)",
+            (int(position), int(deletion_epoch)),
+        )
+
+    def get_tombstone_epoch(self, position: int) -> int | None:
+        row = self.conn.execute(
+            "SELECT deletion_epoch FROM tombstones WHERE position = ?",
+            (int(position),),
+        ).fetchone()
+        return int(row["deletion_epoch"]) if row is not None else None
+
+    def tombstone_positions(self) -> frozenset[int]:
+        rows = self.conn.execute("SELECT position FROM tombstones").fetchall()
+        return frozenset(int(r["position"]) for r in rows)
+
+    def tombstone_count(self) -> int:
+        return int(self.conn.execute("SELECT COUNT(*) FROM tombstones").fetchone()[0])
+
+    def find_receipt_for_deleted_event_id(self, event_id: str) -> int | None:
+        """Return original deletion epoch if any retained receipt already deleted event_id."""
+        rows = self.conn.execute(
+            "SELECT target_event_ids_json, epoch FROM deletion_receipts "
+            "WHERE status IN ('deleted', 'committed') ORDER BY epoch ASC"
+        ).fetchall()
+        for r in rows:
+            if event_id in json.loads(r["target_event_ids_json"]):
+                return int(r["epoch"])
+        return None
+
+    def delete_receipt(self, request_id: str) -> None:
+        """Evict one receipt row (tombstones retain erasure truth)."""
+        self.conn.execute("DELETE FROM deletion_receipts WHERE request_id = ?", (request_id,))
+
+    def evict_oldest_receipts_for_budget(self, budget_b: int, *, keep_request_id: str | None = None) -> int:
+        """Evict oldest retained receipts FIFO until committed bytes fit in budget_b.
+
+        Payload-free tombstones are never evicted, preserving erasure truth (I6).
+        """
+        evicted = 0
+        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
+            if keep_request_id is None:
+                row = self.conn.execute(
+                    "SELECT request_id FROM deletion_receipts ORDER BY epoch ASC, created_at_epoch ASC LIMIT 1"
+                ).fetchone()
+            else:
+                row = self.conn.execute(
+                    "SELECT request_id FROM deletion_receipts WHERE request_id != ? "
+                    "ORDER BY epoch ASC, created_at_epoch ASC LIMIT 1",
+                    (keep_request_id,),
+                ).fetchone()
+            if row is None:
+                break
+            self.delete_receipt(str(row["request_id"]))
+            evicted += 1
+        return evicted
+
+    def audit_containment_tables(self) -> dict[str, object]:
+        """Invariant I9: confirm tombstoned positions appear in zero active/repair tables."""
+        tombs = set(self.tombstone_positions())
+        if not tombs:
+            return {
+                "tombstone_count": 0,
+                "leaked_in_events": [],
+                "leaked_in_incidence": [],
+                "leaked_in_journal": [],
+                "leaked_in_journal_index": [],
+                "orphan_fragments": 0,
+                "clean": True,
+            }
+        ev_pos = {int(r[0]) for r in self.conn.execute("SELECT position FROM events").fetchall()}
+        inc_pos = {int(r[0]) for r in self.conn.execute("SELECT position FROM incidence").fetchall()}
+        j_pos = {int(r[0]) for r in self.conn.execute("SELECT position FROM journal_entries").fetchall()}
+        ji_pos = {int(r[0]) for r in self.conn.execute("SELECT position FROM journal_index").fetchall()}
+        orphans = int(
+            self.conn.execute(
+                """
+                SELECT COUNT(*) FROM fragments f
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM manifest_fragments mf WHERE mf.fragment_id = f.fragment_id
+                )
+                """
+            ).fetchone()[0]
+        )
+        le_ev = sorted(tombs & ev_pos)
+        le_inc = sorted(tombs & inc_pos)
+        le_j = sorted(tombs & j_pos)
+        le_ji = sorted(tombs & ji_pos)
+        return {
+            "tombstone_count": len(tombs),
+            "leaked_in_events": le_ev,
+            "leaked_in_incidence": le_inc,
+            "leaked_in_journal": le_j,
+            "leaked_in_journal_index": le_ji,
+            "orphan_fragments": orphans,
+            "clean": not (le_ev or le_inc or le_j or le_ji or orphans > 0),
+        }
+
     def _row_to_event(self, row: sqlite3.Row) -> Event:
         feat = np.frombuffer(bytes(row["feature_blob"]), dtype=np.float32)
+        keys = row.keys()
+        et = str(row["edge_type"]) if "edge_type" in keys and row["edge_type"] is not None else "all"
         return Event(
             position=int(row["position"]),
             event_id=str(row["event_id"]),
@@ -724,6 +952,7 @@ class SQLiteStore:
             destination=int(row["destination"]),
             features=np.array(feat, dtype=np.float32, copy=True),
             is_post_deploy=bool(row["is_post_deploy"]),
+            edge_type=et,
         )
 
     def get_event_by_id(self, event_id: str) -> Event | None:
@@ -767,21 +996,34 @@ class SQLiteStore:
         ).fetchone()
         return int(row["position"]) if row is not None else None
 
-    def recent_neighbors(self, node_id: int, cut: int, k: int) -> list[NeighborEntry]:
+    def recent_neighbors(self, node_id: int, cut: int, k: int, *, edge_type: str = "all") -> list[NeighborEntry]:
         """Return top-k newest surviving temporal neighbors for node_id up to cut."""
         if k <= 0:
             return []
-        rows = self.conn.execute(
-            """
-            SELECT e.position, e.event_id, e.timestamp, e.source, e.destination, e.feature_blob
-            FROM incidence i
-            JOIN events e ON i.position = e.position
-            WHERE i.node_id = ? AND i.position <= ?
-            ORDER BY i.position DESC
-            LIMIT ?
-            """,
-            (node_id, cut, k),
-        ).fetchall()
+        if edge_type != "all":
+            rows = self.conn.execute(
+                """
+                SELECT e.position, e.event_id, e.timestamp, e.source, e.destination, e.feature_blob, e.edge_type
+                FROM incidence i
+                JOIN events e ON i.position = e.position
+                WHERE i.node_id = ? AND i.position <= ? AND e.edge_type = ?
+                ORDER BY i.position DESC
+                LIMIT ?
+                """,
+                (node_id, cut, edge_type, k),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                """
+                SELECT e.position, e.event_id, e.timestamp, e.source, e.destination, e.feature_blob, e.edge_type
+                FROM incidence i
+                JOIN events e ON i.position = e.position
+                WHERE i.node_id = ? AND i.position <= ?
+                ORDER BY i.position DESC
+                LIMIT ?
+                """,
+                (node_id, cut, k),
+            ).fetchall()
         out: list[NeighborEntry] = []
         for r in rows:
             src = int(r["source"])
@@ -795,12 +1037,15 @@ class SQLiteStore:
                     timestamp=float(r["timestamp"]),
                     neighbor_id=nbr,
                     features=np.array(feat, dtype=np.float32, copy=True),
+                    edge_type=str(r["edge_type"] or "all"),
                 )
             )
         return out
 
-    def all_recent_neighbors(self, num_nodes: int, cut: int, k: int) -> dict[int, list[NeighborEntry]]:
-        return {n: self.recent_neighbors(n, cut, k) for n in range(num_nodes)}
+    def all_recent_neighbors(
+        self, num_nodes: int, cut: int, k: int, *, edge_type: str = "all"
+    ) -> dict[int, list[NeighborEntry]]:
+        return {n: self.recent_neighbors(n, cut, k, edge_type=edge_type) for n in range(num_nodes)}
 
     # ------------------------------------------------------------------
     # Dense rolling journal operations (LateGraph-style baseline)
@@ -931,6 +1176,12 @@ class SQLiteStore:
         self.conn.execute("DELETE FROM journal_index WHERE position < ?", (min_pos,))
         return cur.rowcount
 
+    def prune_journal_from(self, min_pos: int) -> int:
+        """Delete all journal entries and index rows with position >= min_pos."""
+        cur = self.conn.execute("DELETE FROM journal_entries WHERE position >= ?", (min_pos,))
+        self.conn.execute("DELETE FROM journal_index WHERE position >= ?", (min_pos,))
+        return cur.rowcount
+
     # ------------------------------------------------------------------
     # Receipts
     # ------------------------------------------------------------------
@@ -1004,7 +1255,7 @@ class SQLiteStore:
         shm_b = shm_path.stat().st_size if shm_path.exists() else 0
         return db_b, wal_b, shm_b
 
-    def measure_budget(self, budget_b: int | None = None) -> BudgetBreakdown:
+    def measure_budget(self, budget_b: int | None = None, *, include_common_bytes: bool = True) -> BudgetBreakdown:
         if budget_b is None:
             budget_b = self.get_service_state().budget_b
 
@@ -1021,18 +1272,22 @@ class SQLiteStore:
             "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM journal_entries"
         ).fetchone()
         ji_row = self.conn.execute("SELECT COUNT(*) AS c FROM journal_index").fetchone()
-        ev_row = self.conn.execute(
-            "SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(feature_blob) + LENGTH(event_id) + 40), 0) AS s FROM events"
-        ).fetchone()
-        inc_row = self.conn.execute("SELECT COUNT(*) AS c FROM incidence").fetchone()
+        if include_common_bytes:
+            ev_row = self.conn.execute(
+                "SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(feature_blob) + LENGTH(event_id) + 40), 0) AS s FROM events"
+            ).fetchone()
+            inc_row = self.conn.execute("SELECT COUNT(*) AS c FROM incidence").fetchone()
+            common_ev_b = int(ev_row["s"])
+            common_inc_b = int(inc_row["c"]) * 24
+        else:
+            common_ev_b = 0
+            common_inc_b = 0
 
         unique_frag_b = int(frag_row["s"])
         manifest_b = int(man_row["s"])
         receipt_b = int(rec_row["s"])
         journal_b = int(j_row["s"])
         journal_idx_b = int(ji_row["c"]) * JOURNAL_INDEX_ENTRY_BYTES
-        common_ev_b = int(ev_row["s"])
-        common_inc_b = int(inc_row["c"]) * 24
 
         total_repair = (
             SERVICE_STATE_FIXED_BYTES
@@ -1071,8 +1326,15 @@ class SQLiteStore:
         head_position: int,
         protect_head_id: int | None,
         eviction_strategy: str,
+        cached_surviving_positions: list[int] | None = None,
+        cached_mf_map: dict[int, list[tuple[int, int]]] | None = None,
+        cached_frag_refcounts: dict[int, int] | None = None,
     ) -> int | None:
-        """Select one optional intermediate checkpoint manifest_id to evict."""
+        """Select one optional intermediate checkpoint manifest_id to evict.
+
+        Uses O(C + F) batched refcount accounting (no O(C^2) correlated NOT EXISTS)
+        and counts actual surviving events between cuts (ignoring deletion holes).
+        """
         rows = self.conn.execute(
             """
             SELECT manifest_id, cut, byte_length
@@ -1087,10 +1349,38 @@ class SQLiteStore:
         if eviction_strategy != "value":
             return int(rows[0]["manifest_id"])
 
-        # Value-aware eviction: evict the checkpoint saving the LEAST expected replay work per freed byte.
-        # For checkpoint at cut c_i between prev_cut and next_cut:
-        #   expected_extra_replay ~ (c_i - prev_cut) * (next_cut - c_i)
-        #   freed_bytes = manifest row bytes + sum(byte_length of fragments referenced ONLY by this manifest)
+        if cached_surviving_positions is None:
+            cached_surviving_positions = [
+                int(r[0])
+                for r in self.conn.execute(
+                    "SELECT position FROM events WHERE position > ? AND position <= ? ORDER BY position ASC",
+                    (anchor_cut, head_position),
+                ).fetchall()
+            ]
+        if cached_mf_map is None or cached_frag_refcounts is None:
+            all_mf = self.conn.execute(
+                """
+                SELECT mf.manifest_id, mf.fragment_id, f.byte_length
+                FROM manifest_fragments mf
+                JOIN fragments f ON mf.fragment_id = f.fragment_id
+                """
+            ).fetchall()
+            cached_mf_map = {}
+            cached_frag_refcounts = {}
+            for mr in all_mf:
+                mid_i = int(mr["manifest_id"])
+                fid_i = int(mr["fragment_id"])
+                bl_i = int(mr["byte_length"])
+                cached_mf_map.setdefault(mid_i, []).append((fid_i, bl_i))
+                cached_frag_refcounts[fid_i] = cached_frag_refcounts.get(fid_i, 0) + 1
+
+        def _surv_count(lo_excl: int, hi_incl: int) -> int:
+            return max(
+                1,
+                bisect.bisect_right(cached_surviving_positions, hi_incl)
+                - bisect.bisect_right(cached_surviving_positions, lo_excl),
+            )
+
         best_mid: int | None = None
         best_score = float("inf")
         cuts = [int(r["cut"]) for r in rows]
@@ -1099,22 +1389,12 @@ class SQLiteStore:
             cut = cuts[idx]
             prev_cut = anchor_cut if idx == 0 else cuts[idx - 1]
             next_cut = head_position if idx == len(rows) - 1 else cuts[idx + 1]
-            work_saved = float(max(1, cut - prev_cut) * max(1, next_cut - cut))
-
-            uniq_row = self.conn.execute(
-                """
-                SELECT COALESCE(SUM(f.byte_length), 0) AS s
-                FROM manifest_fragments mf
-                JOIN fragments f ON mf.fragment_id = f.fragment_id
-                WHERE mf.manifest_id = ?
-                  AND NOT EXISTS (
-                      SELECT 1 FROM manifest_fragments other
-                      WHERE other.fragment_id = mf.fragment_id AND other.manifest_id != ?
-                  )
-                """,
-                (mid, mid),
-            ).fetchone()
-            freed_bytes = max(1.0, float(int(r["byte_length"]) + int(uniq_row["s"])))
+            work_saved = float(_surv_count(prev_cut, cut) * _surv_count(cut, next_cut))
+            uniq_bytes = sum(
+                bl_i for fid_i, bl_i in cached_mf_map.get(mid, ())
+                if cached_frag_refcounts.get(fid_i, 0) == 1
+            )
+            freed_bytes = max(1.0, float(int(r["byte_length"]) + uniq_bytes))
             score = work_saved / freed_bytes
             if score < best_score:
                 best_score = score
@@ -1145,7 +1425,7 @@ class SQLiteStore:
         self.gc_orphan_fragments()
         evicted += self.prune_expired_receipts(current_epoch)
 
-        if self.measure_budget(budget_b).total_repair_bytes <= budget_b:
+        if self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes <= budget_b:
             return True, evicted
 
         st_row = self.conn.execute(
@@ -1154,23 +1434,57 @@ class SQLiteStore:
         anchor_cut = int(st_row["anchor_cut"]) if st_row else 0
         head_pos = int(st_row["head_position"]) if st_row else 0
 
+        # Preload surviving positions and fragment refcounts once for O(C + F) value eviction
+        surv_pos: list[int] | None = None
+        mf_map: dict[int, list[tuple[int, int]]] | None = None
+        frag_rc: dict[int, int] | None = None
+        if eviction_strategy == "value":
+            surv_pos = [
+                int(r[0])
+                for r in self.conn.execute(
+                    "SELECT position FROM events WHERE position > ? AND position <= ? ORDER BY position ASC",
+                    (anchor_cut, head_pos),
+                ).fetchall()
+            ]
+            all_mf = self.conn.execute(
+                """
+                SELECT mf.manifest_id, mf.fragment_id, f.byte_length
+                FROM manifest_fragments mf
+                JOIN fragments f ON mf.fragment_id = f.fragment_id
+                """
+            ).fetchall()
+            mf_map = {}
+            frag_rc = {}
+            for mr in all_mf:
+                mid_i = int(mr["manifest_id"])
+                fid_i = int(mr["fragment_id"])
+                bl_i = int(mr["byte_length"])
+                mf_map.setdefault(mid_i, []).append((fid_i, bl_i))
+                frag_rc[fid_i] = frag_rc.get(fid_i, 0) + 1
+
         # Evict optional intermediate checkpoint manifests
-        while self.measure_budget(budget_b).total_repair_bytes > budget_b:
+        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
             victim_mid = self._select_checkpoint_to_evict(
                 anchor_manifest_id=anchor_manifest_id,
                 anchor_cut=anchor_cut,
                 head_position=head_pos,
                 protect_head_id=protect_head_id,
                 eviction_strategy=eviction_strategy,
+                cached_surviving_positions=surv_pos,
+                cached_mf_map=mf_map,
+                cached_frag_refcounts=frag_rc,
             )
             if victim_mid is None:
                 break
+            if mf_map is not None and frag_rc is not None:
+                for fid_i, _ in mf_map.pop(victim_mid, ()):
+                    frag_rc[fid_i] = max(0, frag_rc.get(fid_i, 0) - 1)
             self.conn.execute("DELETE FROM manifests WHERE manifest_id = ?", (victim_mid,))
             self.gc_orphan_fragments()
             evicted += 1
 
         # Evict oldest rolling journal entries (LateGraph-style policy)
-        while self.measure_budget(budget_b).total_repair_bytes > budget_b:
+        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
             pos = self.evict_oldest_journal_entry()
             if pos is None:
                 break
@@ -1180,7 +1494,7 @@ class SQLiteStore:
         jmin = self.get_journal_min_pos()
         self.conn.execute("UPDATE service_state SET journal_min_cut = ? WHERE id = 1", (jmin,))
 
-        return self.measure_budget(budget_b).total_repair_bytes <= budget_b, evicted
+        return self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes <= budget_b, evicted
 
     def initialize_store(
         self,
@@ -1195,17 +1509,48 @@ class SQLiteStore:
         """Initialize schema, prefix events, anchor manifest at cut=0, and verify budget B."""
         if self.is_initialized():
             raise ErasureError("Store is already initialized")
+        if config.budget_b < 0:
+            raise ValueError(f"budget_b must be non-negative, got {config.budget_b}")
+        if config.num_nodes <= 0:
+            raise ValueError(f"num_nodes must be positive, got {config.num_nodes}")
+        if config.feature_dim <= 0:
+            raise ValueError(f"feature_dim must be positive, got {config.feature_dim}")
         self.begin()
         try:
             if model_weights_bytes or model_config_dict:
                 self.store_model_blob(config.model_id, model_weights_bytes, model_config_dict or {})
 
             # Store pre-deployment prefix events (position <= 0) for top-k neighbor backfill.
+            prev_ts: float | None = None
+            prev_eid: str | None = None
             for ev in prefix_events:
                 if ev.position > 0:
                     raise ValueError(
                         f"Prefix event must have position <= 0, got {ev.position} for {ev.event_id}"
                     )
+                if ev.source == ev.destination:
+                    raise ValueError(
+                        f"Self-loop not allowed in prefix event {ev.event_id}: node={ev.source}"
+                    )
+                if not (0 <= ev.source < config.num_nodes and 0 <= ev.destination < config.num_nodes):
+                    raise ValueError(
+                        f"Node id out of bounds in prefix event {ev.event_id}: ({ev.source}, {ev.destination})"
+                    )
+                if int(ev.features.reshape(-1).shape[0]) != config.feature_dim:
+                    raise ValueError(
+                        f"Feature dim mismatch in prefix event {ev.event_id}: "
+                        f"got {int(ev.features.reshape(-1).shape[0])}, expected {config.feature_dim}"
+                    )
+                if prev_ts is not None and (
+                    ev.timestamp < prev_ts
+                    or (ev.timestamp == prev_ts and prev_eid is not None and ev.event_id <= prev_eid)
+                ):
+                    raise ValueError(
+                        f"Prefix event order violation at {ev.event_id}: "
+                        f"({ev.timestamp}, {ev.event_id}) must follow ({prev_ts}, {prev_eid})"
+                    )
+                prev_ts = ev.timestamp
+                prev_eid = ev.event_id
                 self.insert_event(ev)
 
             # Write clean anchor at cut=0, epoch=0
@@ -1237,8 +1582,10 @@ class SQLiteStore:
                     anchor_cut, anchor_manifest_id, head_manifest_id,
                     model_id, config_hash, policy, horizon_h, budget_b,
                     shard_size, num_nodes, memory_dim, codec_version,
-                    replay_on_restart, retry_ttl_epochs, journal_min_cut
-                ) VALUES (1, 0, 0, 1, NULL, NULL, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)
+                    replay_on_restart, retry_ttl_epochs, journal_min_cut,
+                    feature_dim, checkpoint_interval, anchor_rollover_chunk,
+                    top_k, work_limit, journal_index_enabled
+                ) VALUES (1, 0, 0, 1, NULL, NULL, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     anchor_mid,
@@ -1253,6 +1600,12 @@ class SQLiteStore:
                     config.memory_dim,
                     config.codec_version,
                     config.retry_ttl_epochs,
+                    config.feature_dim,
+                    config.checkpoint_interval,
+                    config.anchor_rollover_chunk,
+                    config.top_k,
+                    config.work_limit,
+                    1 if config.journal_index_enabled else 0,
                 ),
             )
 
