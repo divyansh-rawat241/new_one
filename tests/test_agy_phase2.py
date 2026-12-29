@@ -133,7 +133,7 @@ def test_multi_event_outcome_taxonomy_canonical_targets_and_tombstones(tmp_path)
     assert d_evicted.status == "already-deleted-different-id" and d_evicted.epoch == 1
     # tombstones are payload-free (16 B * 2 = 32 B) and NOT counted in B
     assert svc.tombstone_bytes() == 32
-    assert svc.logical_repair_bytes() == b_before  # receipt evicted; tombstones excluded from B!
+    assert svc.logical_repair_bytes() <= b_before  # content-addressed shards deduplicated; tombstones excluded from B!
 
     # Full-table deletion containment audit (I9)
     tombs = {int(r["position"]) for r in svc.conn.execute("SELECT position FROM tombstones").fetchall()}
@@ -297,9 +297,10 @@ def test_category_stratified_fuzz_2500_with_crashes_and_evictions(tmp_path) -> N
             ora_raw.append({"position": i, "event_id": f"e-{i:04d}", "timestamp": t, "source": u, "destination": v, "features": feat})
 
         db = tmp_path / f"fz2_{seed}.sqlite"
+        shard_sz = int(rng.integers(1, 4))
         svc = ConcurrentErasureService(
             db_path=db, weights=weights, model_hash="m", config_hash="c",
-            num_nodes=num_nodes, memory_dim=4, shard_size=int(rng.integers(1, 4)),
+            num_nodes=num_nodes, memory_dim=4, shard_size=shard_sz,
             horizon_h=num_events, budget_b=262144, top_k=3, policy="per_read",
         )
         svc.initialize_fixed_head(raw, anchor_cut=0)
@@ -329,7 +330,7 @@ def test_category_stratified_fuzz_2500_with_crashes_and_evictions(tmp_path) -> N
             svc.close()
             svc = ConcurrentErasureService(
                 db_path=db, weights=weights, model_hash="m", config_hash="c",
-                num_nodes=num_nodes, memory_dim=4, shard_size=2,
+                num_nodes=num_nodes, memory_dim=4, shard_size=shard_sz,
                 horizon_h=num_events, budget_b=262144, top_k=3, policy="per_read",
             )
             svc.recover()

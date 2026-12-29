@@ -7,6 +7,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 
-# Transient SQLite WAL/SHM files
+# Transient SQLite WAL/SHM files & disposable cycle DBs
 *.sqlite-wal
 *.sqlite-shm
+run/agy_out/cycles_n10/*.sqlite

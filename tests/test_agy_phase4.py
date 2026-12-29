@@ -82,10 +82,10 @@ def test_anchor_safety_and_full_artifact_containment_under_ci(tmp_path) -> None:
         horizon_h=4, budget_b=262144, top_k=3, continuous_ingestion=True,
     )
     svc.initialize_fixed_head(raw, anchor_cut=0)
-    a_before = svc.conn.execute("SELECT anchor_digest FROM meta WHERE id = 1").fetchone()[0]
+    a_before = svc.anchor_manifest_digest()
     svc.append(event_id="e5", timestamp=5.0, source=NODE_X, destination=NODE_Y, features=np.ones(4, dtype=np.float32))
     svc.delete_with_cas("d1", [2])
-    a_after = svc.conn.execute("SELECT anchor_digest FROM meta WHERE id = 1").fetchone()[0]
+    a_after = svc.anchor_manifest_digest()
     assert a_before == a_after  # anchor before window NEVER invalidated by appends or deletes!
     audit = svc.audit_deletion_containment()
     assert audit["clean"] and audit["tombstone_count"] == 1

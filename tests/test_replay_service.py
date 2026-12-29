@@ -35,9 +35,9 @@ def test_idempotency_conflict_and_already_deleted(tmp_path) -> None:
     with pytest.raises(RequestConflictError):
         svc.delete("req-1", events[3].event_id)
 
-    # Deleting already-removed event with a NEW request_id returns not_found
+    # Deleting already-removed event with a NEW request_id returns already_deleted (from retained receipt)
     r3 = svc.delete("req-2", events[2].event_id)
-    assert r3.receipt.status == "not_found"
+    assert r3.receipt.status == "already_deleted"
     svc.close()
 
 
