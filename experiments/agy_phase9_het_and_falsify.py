@@ -114,10 +114,13 @@ def run_part_b_heterogeneous() -> dict[str, Any]:
     }
 
 
-def run_part_d_falsification() -> dict[str, Any]:
+def run_part_d_falsification(*, include_wikipedia: bool = True) -> dict[str, Any]:
     """Part D: D1 (TGN arch + GRU ablation), D2 (GRU state erasure), D3 (read-set audit), D4 (node del), D5 (ties), D6 (realistic affected frac)."""
     configure_deterministic_cpu(seed=17, num_threads=1)
-    ds = load_real_dataset("wikipedia", data_dir="data", max_events=600, feature_dim=8, seed=17)
+    ds = load_real_dataset(
+        "wikipedia" if include_wikipedia else "mooc",
+        data_dir="data", max_events=600, feature_dim=8, seed=17,
+    )
     kernel, tsum = train_and_freeze_tgn(
         dataset_name=ds.name, train_events=ds.train_events, val_events=ds.val_events,
         num_nodes=ds.num_nodes, feature_dim=ds.feature_dim, memory_dim=16, epochs=1, top_k=5, seed=17,
@@ -232,12 +235,16 @@ def run_part_d_falsification() -> dict[str, Any]:
     # D6: Realistic query affected-fraction measurement on Wikipedia & MOOC (600 & 1200)
     rng = np.random.default_rng(77)
     d6_realistic = {}
-    for ds_name, max_ev, h_win in [
-        ("wikipedia", 600, 120),
-        ("wikipedia", 1200, 240),
+    d6_datasets = [
         ("mooc", 600, 120),
         ("mooc", 1200, 240),
-    ]:
+    ]
+    if include_wikipedia:
+        d6_datasets = [
+            ("wikipedia", 600, 120),
+            ("wikipedia", 1200, 240),
+        ] + d6_datasets
+    for ds_name, max_ev, h_win in d6_datasets:
         dset = load_real_dataset(ds_name, data_dir="data", max_events=max_ev, feature_dim=8, seed=17)
         post = dset.post_events
         elig = [e for e in post if e.position > max(0, len(post) - h_win)]

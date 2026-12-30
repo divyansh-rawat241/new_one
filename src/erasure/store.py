@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bisect
+import hashlib
 import json
 import os
 import sqlite3
@@ -273,6 +274,71 @@ CREATE TABLE IF NOT EXISTS model_blobs (
     weights_bytes BLOB NOT NULL,
     config_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS budget_counters (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    frag_count INTEGER NOT NULL,
+    frag_bytes INTEGER NOT NULL,
+    man_count INTEGER NOT NULL,
+    man_bytes INTEGER NOT NULL,
+    rec_count INTEGER NOT NULL,
+    rec_bytes INTEGER NOT NULL,
+    j_count INTEGER NOT NULL,
+    j_bytes INTEGER NOT NULL,
+    ji_count INTEGER NOT NULL
+);
+"""
+
+_BUDGET_TRIGGERS_SQL = """
+CREATE TRIGGER IF NOT EXISTS trg_frag_ai AFTER INSERT ON fragments BEGIN
+    UPDATE budget_counters SET frag_count = frag_count + 1, frag_bytes = frag_bytes + NEW.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_frag_au AFTER UPDATE OF byte_length ON fragments BEGIN
+    UPDATE budget_counters SET frag_bytes = frag_bytes + NEW.byte_length - OLD.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_frag_ad AFTER DELETE ON fragments BEGIN
+    UPDATE budget_counters SET frag_count = frag_count - 1, frag_bytes = frag_bytes - OLD.byte_length WHERE id = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_man_ai AFTER INSERT ON manifests WHEN NEW.valid = 1 BEGIN
+    UPDATE budget_counters SET man_count = man_count + 1, man_bytes = man_bytes + NEW.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_man_au AFTER UPDATE OF valid, byte_length ON manifests BEGIN
+    UPDATE budget_counters SET
+        man_count = man_count + (CASE WHEN NEW.valid = 1 THEN 1 ELSE 0 END) - (CASE WHEN OLD.valid = 1 THEN 1 ELSE 0 END),
+        man_bytes = man_bytes + (CASE WHEN NEW.valid = 1 THEN NEW.byte_length ELSE 0 END) - (CASE WHEN OLD.valid = 1 THEN OLD.byte_length ELSE 0 END)
+    WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_man_ad AFTER DELETE ON manifests WHEN OLD.valid = 1 BEGIN
+    UPDATE budget_counters SET man_count = man_count - 1, man_bytes = man_bytes - OLD.byte_length WHERE id = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_rec_ai AFTER INSERT ON deletion_receipts BEGIN
+    UPDATE budget_counters SET rec_count = rec_count + 1, rec_bytes = rec_bytes + NEW.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rec_au AFTER UPDATE OF byte_length ON deletion_receipts BEGIN
+    UPDATE budget_counters SET rec_bytes = rec_bytes + NEW.byte_length - OLD.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rec_ad AFTER DELETE ON deletion_receipts BEGIN
+    UPDATE budget_counters SET rec_count = rec_count - 1, rec_bytes = rec_bytes - OLD.byte_length WHERE id = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_j_ai AFTER INSERT ON journal_entries BEGIN
+    UPDATE budget_counters SET j_count = j_count + 1, j_bytes = j_bytes + NEW.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_j_au AFTER UPDATE OF byte_length ON journal_entries BEGIN
+    UPDATE budget_counters SET j_bytes = j_bytes + NEW.byte_length - OLD.byte_length WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_j_ad AFTER DELETE ON journal_entries BEGIN
+    UPDATE budget_counters SET j_count = j_count - 1, j_bytes = j_bytes - OLD.byte_length WHERE id = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ji_ai AFTER INSERT ON journal_index BEGIN
+    UPDATE budget_counters SET ji_count = ji_count + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_ji_ad AFTER DELETE ON journal_index BEGIN
+    UPDATE budget_counters SET ji_count = ji_count - 1 WHERE id = 1;
+END;
 """
 
 
@@ -326,10 +392,63 @@ class SQLiteStore:
             except BaseException:
                 self.rollback()
                 raise
+        self._ensure_budget_counters()
+
+    def _ensure_budget_counters(self) -> None:
+        """Initialize the O(1) budget_counters row and install atomic SQLite triggers."""
+        row = self.conn.execute("SELECT 1 FROM budget_counters WHERE id = 1").fetchone()
+        if row is None:
+            self.begin()
+            try:
+                if self.conn.execute("SELECT 1 FROM budget_counters WHERE id = 1").fetchone() is None:
+                    self.conn.execute(
+                        """
+                        INSERT INTO budget_counters (
+                            id, frag_count, frag_bytes, man_count, man_bytes,
+                            rec_count, rec_bytes, j_count, j_bytes, ji_count
+                        )
+                        SELECT
+                            1,
+                            (SELECT COUNT(*) FROM fragments),
+                            (SELECT COALESCE(SUM(byte_length), 0) FROM fragments),
+                            (SELECT COUNT(*) FROM manifests WHERE valid = 1),
+                            (SELECT COALESCE(SUM(byte_length), 0) FROM manifests WHERE valid = 1),
+                            (SELECT COUNT(*) FROM deletion_receipts),
+                            (SELECT COALESCE(SUM(byte_length), 0) FROM deletion_receipts),
+                            (SELECT COUNT(*) FROM journal_entries),
+                            (SELECT COALESCE(SUM(byte_length), 0) FROM journal_entries),
+                            (SELECT COUNT(*) FROM journal_index)
+                        """
+                    )
+                self.commit()
+            except BaseException:
+                self.rollback()
+                raise
+        self.conn.executescript(_BUDGET_TRIGGERS_SQL)
+
+    def rebuild_budget_counters(self) -> None:
+        """Recompute budget_counters from table metadata (maintenance/migration helper)."""
+        self.conn.execute(
+            """
+            UPDATE budget_counters SET
+                frag_count = (SELECT COUNT(*) FROM fragments),
+                frag_bytes = (SELECT COALESCE(SUM(byte_length), 0) FROM fragments),
+                man_count = (SELECT COUNT(*) FROM manifests WHERE valid = 1),
+                man_bytes = (SELECT COALESCE(SUM(byte_length), 0) FROM manifests WHERE valid = 1),
+                rec_count = (SELECT COUNT(*) FROM deletion_receipts),
+                rec_bytes = (SELECT COALESCE(SUM(byte_length), 0) FROM deletion_receipts),
+                j_count = (SELECT COUNT(*) FROM journal_entries),
+                j_bytes = (SELECT COALESCE(SUM(byte_length), 0) FROM journal_entries),
+                ji_count = (SELECT COUNT(*) FROM journal_index)
+            WHERE id = 1
+            """
+        )
 
     def _configure_pragmas(self) -> tuple[str, int]:
         self.conn.execute("PRAGMA busy_timeout = 5000;")
         self.conn.execute("PRAGMA foreign_keys = ON;")
+        # Required so INSERT OR REPLACE fires DELETE triggers for replaced rows (keeps budget_counters exact).
+        self.conn.execute("PRAGMA recursive_triggers = ON;")
         mode_row = self.conn.execute("PRAGMA journal_mode = WAL;").fetchone()
         mode = str(mode_row[0]).lower() if mode_row else ""
         if mode != "wal":
@@ -481,6 +600,14 @@ class SQLiteStore:
         """Explicitly checkpoint WAL pages (used only at controlled measurement points)."""
         self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
 
+    def integrity_check(self) -> list[str]:
+        """Run SQLite PRAGMA integrity_check and return result rows (['ok'] when healthy)."""
+        return [str(r[0]) for r in self.conn.execute("PRAGMA integrity_check;").fetchall()]
+
+    def event_count(self) -> int:
+        """Return the number of active (non-deleted) events currently stored."""
+        return int(self.conn.execute("SELECT COUNT(*) FROM events").fetchone()[0])
+
     def store_model_blob(self, model_id: str, weights_bytes: bytes, config_dict: dict) -> None:
         self.conn.execute(
             """
@@ -498,6 +625,70 @@ class SQLiteStore:
         if row is None:
             return None
         return bytes(row["weights_bytes"]), json.loads(row["config_json"])
+
+    def verify_model_digest(self, model_id: str, weights_bytes: bytes) -> dict[str, object]:
+        """Verify serialized weights match the digest bound in ``model_blobs`` (if bound).
+
+        Backward-compatible: legacy DBs without a stored ``model_blobs`` row report
+        ``bound=False`` and ``match=True``.
+        """
+        actual_sha = hashlib.sha256(weights_bytes).hexdigest()
+        stored = self.load_model_blob(model_id)
+        if stored is None:
+            return {
+                "model_id": model_id,
+                "bound": False,
+                "match": True,
+                "expected_sha256": None,
+                "actual_sha256": actual_sha,
+            }
+        blob, _ = stored
+        expected_sha = hashlib.sha256(blob).hexdigest()
+        return {
+            "model_id": model_id,
+            "bound": True,
+            "match": expected_sha == actual_sha,
+            "expected_sha256": expected_sha,
+            "actual_sha256": actual_sha,
+        }
+
+    def storage_health(self) -> dict[str, int | str]:
+        """Report physical SQLite file sizes, page/freelist metrics, and auto_vacuum mode."""
+        db_b, wal_b, shm_b = self.physical_file_sizes()
+        page_size = int(self.conn.execute("PRAGMA page_size;").fetchone()[0])
+        page_count = int(self.conn.execute("PRAGMA page_count;").fetchone()[0])
+        freelist_count = int(self.conn.execute("PRAGMA freelist_count;").fetchone()[0])
+        av_code = int(self.conn.execute("PRAGMA auto_vacuum;").fetchone()[0])
+        av_name = {0: "NONE", 1: "FULL", 2: "INCREMENTAL"}.get(av_code, str(av_code))
+        return {
+            "db_file_bytes": db_b,
+            "wal_file_bytes": wal_b,
+            "shm_file_bytes": shm_b,
+            "page_size": page_size,
+            "page_count": page_count,
+            "freelist_count": freelist_count,
+            "freelist_bytes": freelist_count * page_size,
+            "auto_vacuum": av_name,
+        }
+
+    def compact(self, *, full_vacuum: bool = False) -> dict[str, object]:
+        """Truncate WAL and optionally reclaim freelist pages via incremental/full vacuum."""
+        before = self.storage_health()
+        self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        if full_vacuum:
+            self.conn.execute("VACUUM;")
+            self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        elif before["auto_vacuum"] == "INCREMENTAL" and int(before["freelist_count"]) > 0:
+            self.conn.execute("PRAGMA incremental_vacuum;")
+            self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        after = self.storage_health()
+        return {
+            "full_vacuum": full_vacuum,
+            "before": before,
+            "after": after,
+            "reclaimed_wal_bytes": int(before["wal_file_bytes"]) - int(after["wal_file_bytes"]),
+            "reclaimed_db_bytes": int(before["db_file_bytes"]) - int(after["db_file_bytes"]),
+        }
 
     # ------------------------------------------------------------------
     # Fragment & manifest operations (must be called inside a transaction)
@@ -537,12 +728,16 @@ class SQLiteStore:
         cut: int,
         epoch: int,
         kind: str,
-        memories: np.ndarray,
-        timestamps: np.ndarray,
+        memories: np.ndarray | None,
+        timestamps: np.ndarray | None,
         config: ServiceConfig,
         reuse_fragment_map: dict[int, int] | None = None,
+        shard_overrides: dict[int, tuple[np.ndarray, np.ndarray]] | None = None,
     ) -> tuple[int, int, int, int, int]:
         """Write a complete manifest mapping every shard to a fragment.
+
+        When ``shard_overrides`` supplies ``(shard_mem, shard_ts)`` for every non-reused
+        shard, ``memories`` and ``timestamps`` may be ``None`` to avoid full-graph copies.
 
         Returns (manifest_id, fragments_reused, fragments_written, bytes_written, bytes_reused).
         """
@@ -575,24 +770,44 @@ class SQLiteStore:
         bytes_written = 0
         bytes_reused = 0
         reuse_map = reuse_fragment_map or {}
+        overrides = shard_overrides or {}
 
+        # Batch byte_length lookup for reused fragments instead of one SELECT per shard.
+        reused_fids = sorted({int(fid) for sid, fid in reuse_map.items() if 0 <= sid < num_shards})
+        frag_lengths: dict[int, int] = {}
+        chunk_size = 900
+        for i in range(0, len(reused_fids), chunk_size):
+            chunk = reused_fids[i : i + chunk_size]
+            placeholders = ",".join("?" for _ in chunk)
+            for r in self.conn.execute(
+                f"SELECT fragment_id, byte_length FROM fragments WHERE fragment_id IN ({placeholders})",
+                chunk,
+            ).fetchall():
+                frag_lengths[int(r["fragment_id"])] = int(r["byte_length"])
+
+        mf_rows: list[tuple[int, int, int]] = []
         for shard_id in range(num_shards):
             if shard_id in reuse_map:
                 frag_id = int(reuse_map[shard_id])
-                row = self.conn.execute(
-                    "SELECT byte_length FROM fragments WHERE fragment_id = ?",
-                    (frag_id,),
-                ).fetchone()
-                if row is None:
+                if frag_id not in frag_lengths:
                     raise RecoveryError(f"Attempted to reuse missing fragment_id={frag_id}")
                 reused += 1
-                bytes_reused += int(row["byte_length"])
+                bytes_reused += frag_lengths[frag_id]
             else:
-                start, end = config.shard_bounds(shard_id)
+                if shard_id in overrides:
+                    shard_mem, shard_ts = overrides[shard_id]
+                else:
+                    if memories is None or timestamps is None:
+                        raise ValueError(
+                            f"Missing memories/timestamps for non-reused shard_id={shard_id}"
+                        )
+                    start, end = config.shard_bounds(shard_id)
+                    shard_mem = memories[start:end]
+                    shard_ts = timestamps[start:end]
                 blob = encode_shard(
                     shard_id,
-                    memories[start:end],
-                    timestamps[start:end],
+                    shard_mem,
+                    shard_ts,
                     codec_version=config.codec_version,
                 )
                 frag_id, created_new, blen = self._upsert_fragment(
@@ -605,13 +820,15 @@ class SQLiteStore:
                     reused += 1
                     bytes_reused += blen
 
-            self.conn.execute(
-                """
-                INSERT INTO manifest_fragments (manifest_id, shard_id, fragment_id)
-                VALUES (?, ?, ?)
-                """,
-                (mid, shard_id, frag_id),
-            )
+            mf_rows.append((mid, shard_id, frag_id))
+
+        self.conn.executemany(
+            """
+            INSERT INTO manifest_fragments (manifest_id, shard_id, fragment_id)
+            VALUES (?, ?, ?)
+            """,
+            mf_rows,
+        )
 
         return mid, reused, written, bytes_written + manifest_bytes, bytes_reused
 
@@ -882,7 +1099,7 @@ class SQLiteStore:
         Payload-free tombstones are never evicted, preserving erasure truth (I6).
         """
         evicted = 0
-        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
+        while self.measure_budget(budget_b, include_common_bytes=False, include_file_sizes=False).total_repair_bytes > budget_b:
             if keep_request_id is None:
                 row = self.conn.execute(
                     "SELECT request_id FROM deletion_receipts ORDER BY epoch ASC, created_at_epoch ASC LIMIT 1"
@@ -1255,23 +1472,22 @@ class SQLiteStore:
         shm_b = shm_path.stat().st_size if shm_path.exists() else 0
         return db_b, wal_b, shm_b
 
-    def measure_budget(self, budget_b: int | None = None, *, include_common_bytes: bool = True) -> BudgetBreakdown:
+    def measure_budget(
+        self,
+        budget_b: int | None = None,
+        *,
+        include_common_bytes: bool = True,
+        include_file_sizes: bool = True,
+    ) -> BudgetBreakdown:
         if budget_b is None:
             budget_b = self.get_service_state().budget_b
 
-        frag_row = self.conn.execute(
-            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM fragments"
-        ).fetchone()
-        man_row = self.conn.execute(
-            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM manifests WHERE valid = 1"
-        ).fetchone()
-        rec_row = self.conn.execute(
-            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM deletion_receipts"
-        ).fetchone()
-        j_row = self.conn.execute(
-            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM journal_entries"
-        ).fetchone()
-        ji_row = self.conn.execute("SELECT COUNT(*) AS c FROM journal_index").fetchone()
+        # O(1) single-row lookup maintained atomically by SQLite triggers.
+        cnt = self.conn.execute("SELECT * FROM budget_counters WHERE id = 1").fetchone()
+        if cnt is None:
+            self._ensure_budget_counters()
+            cnt = self.conn.execute("SELECT * FROM budget_counters WHERE id = 1").fetchone()
+        assert cnt is not None
         if include_common_bytes:
             ev_row = self.conn.execute(
                 "SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(feature_blob) + LENGTH(event_id) + 40), 0) AS s FROM events"
@@ -1283,11 +1499,11 @@ class SQLiteStore:
             common_ev_b = 0
             common_inc_b = 0
 
-        unique_frag_b = int(frag_row["s"])
-        manifest_b = int(man_row["s"])
-        receipt_b = int(rec_row["s"])
-        journal_b = int(j_row["s"])
-        journal_idx_b = int(ji_row["c"]) * JOURNAL_INDEX_ENTRY_BYTES
+        unique_frag_b = int(cnt["frag_bytes"])
+        manifest_b = int(cnt["man_bytes"])
+        receipt_b = int(cnt["rec_bytes"])
+        journal_b = int(cnt["j_bytes"])
+        journal_idx_b = int(cnt["ji_count"]) * JOURNAL_INDEX_ENTRY_BYTES
 
         total_repair = (
             SERVICE_STATE_FIXED_BYTES
@@ -1297,7 +1513,10 @@ class SQLiteStore:
             + journal_b
             + journal_idx_b
         )
-        db_b, wal_b, shm_b = self.physical_file_sizes()
+        if include_file_sizes:
+            db_b, wal_b, shm_b = self.physical_file_sizes()
+        else:
+            db_b, wal_b, shm_b = 0, 0, 0
         return BudgetBreakdown(
             budget_b=budget_b,
             total_repair_bytes=total_repair,
@@ -1309,14 +1528,124 @@ class SQLiteStore:
             journal_index_bytes=journal_idx_b,
             common_event_bytes=common_ev_b,
             common_incidence_bytes=common_inc_b,
-            num_unique_fragments=int(frag_row["c"]),
-            num_manifests=int(man_row["c"]),
-            num_journal_entries=int(j_row["c"]),
-            num_receipts=int(rec_row["c"]),
+            num_unique_fragments=int(cnt["frag_count"]),
+            num_manifests=int(cnt["man_count"]),
+            num_journal_entries=int(cnt["j_count"]),
+            num_receipts=int(cnt["rec_count"]),
             db_file_bytes=db_b,
             wal_file_bytes=wal_b,
             shm_file_bytes=shm_b,
         )
+
+    def verify_budget_accounting(self, budget_b: int | None = None) -> dict[str, object]:
+        """Independent full-accounting verifier recomputing every byte from raw SQLite rows.
+
+        Never trusts cached ``byte_length`` columns; detects any undercount or drift
+        between stored metadata and actual serialized payload sizes.
+        """
+        reported = self.measure_budget(budget_b, include_common_bytes=False, include_file_sizes=False)
+        eff_b = reported.budget_b
+
+        raw_frag_b = 0
+        frag_mismatches = 0
+        for row in self.conn.execute("SELECT fragment_id, state_bytes, byte_length FROM fragments").fetchall():
+            actual = len(bytes(row["state_bytes"]))
+            raw_frag_b += actual
+            if actual != int(row["byte_length"]):
+                frag_mismatches += 1
+
+        raw_man_b = 0
+        man_mismatches = 0
+        for row in self.conn.execute("SELECT manifest_id, byte_length FROM manifests WHERE valid = 1").fetchall():
+            n_entries = int(
+                self.conn.execute(
+                    "SELECT COUNT(*) FROM manifest_fragments WHERE manifest_id = ?",
+                    (int(row["manifest_id"]),),
+                ).fetchone()[0]
+            )
+            actual = MANIFEST_ROW_FIXED_BYTES + n_entries * MANIFEST_ENTRY_FIXED_BYTES
+            raw_man_b += actual
+            if actual != int(row["byte_length"]):
+                man_mismatches += 1
+
+        raw_rec_b = 0
+        rec_mismatches = 0
+        for row in self.conn.execute(
+            "SELECT request_id, target_fingerprint, target_positions_json, target_event_ids_json, "
+            "status, fallback_reason, byte_length FROM deletion_receipts"
+        ).fetchall():
+            actual = receipt_logical_bytes(
+                str(row["request_id"]),
+                str(row["target_fingerprint"]),
+                str(row["target_positions_json"]),
+                str(row["target_event_ids_json"]),
+                str(row["status"]),
+                str(row["fallback_reason"]) if row["fallback_reason"] is not None else None,
+            )
+            raw_rec_b += actual
+            if actual != int(row["byte_length"]):
+                rec_mismatches += 1
+
+        raw_j_b = 0
+        j_mismatches = 0
+        for row in self.conn.execute(
+            "SELECT event_id, pre_src, pre_dst, post_src, post_dst, byte_length FROM journal_entries"
+        ).fetchall():
+            actual = (
+                JOURNAL_ROW_FIXED_BYTES
+                + len(str(row["event_id"]).encode("utf-8"))
+                + len(bytes(row["pre_src"]))
+                + len(bytes(row["pre_dst"]))
+                + len(bytes(row["post_src"]))
+                + len(bytes(row["post_dst"]))
+            )
+            raw_j_b += actual
+            if actual != int(row["byte_length"]):
+                j_mismatches += 1
+
+        raw_ji_b = int(self.conn.execute("SELECT COUNT(*) FROM journal_index").fetchone()[0]) * JOURNAL_INDEX_ENTRY_BYTES
+        raw_total = SERVICE_STATE_FIXED_BYTES + raw_frag_b + raw_man_b + raw_rec_b + raw_j_b + raw_ji_b
+        cnt = self.conn.execute("SELECT * FROM budget_counters WHERE id = 1").fetchone()
+        counter_drift = cnt is None or (
+            int(cnt["frag_count"]) != int(self.conn.execute("SELECT COUNT(*) FROM fragments").fetchone()[0])
+            or int(cnt["frag_bytes"]) != int(self.conn.execute("SELECT COALESCE(SUM(byte_length), 0) FROM fragments").fetchone()[0])
+            or int(cnt["man_count"]) != int(self.conn.execute("SELECT COUNT(*) FROM manifests WHERE valid = 1").fetchone()[0])
+            or int(cnt["man_bytes"]) != int(self.conn.execute("SELECT COALESCE(SUM(byte_length), 0) FROM manifests WHERE valid = 1").fetchone()[0])
+            or int(cnt["rec_count"]) != int(self.conn.execute("SELECT COUNT(*) FROM deletion_receipts").fetchone()[0])
+            or int(cnt["rec_bytes"]) != int(self.conn.execute("SELECT COALESCE(SUM(byte_length), 0) FROM deletion_receipts").fetchone()[0])
+            or int(cnt["j_count"]) != int(self.conn.execute("SELECT COUNT(*) FROM journal_entries").fetchone()[0])
+            or int(cnt["j_bytes"]) != int(self.conn.execute("SELECT COALESCE(SUM(byte_length), 0) FROM journal_entries").fetchone()[0])
+            or int(cnt["ji_count"]) != int(self.conn.execute("SELECT COUNT(*) FROM journal_index").fetchone()[0])
+        )
+        undercount = raw_total > reported.total_repair_bytes
+        exact_match = (
+            raw_total == reported.total_repair_bytes
+            and raw_frag_b == reported.unique_fragment_bytes
+            and raw_man_b == reported.manifest_bytes
+            and raw_rec_b == reported.receipt_bytes
+            and raw_j_b == reported.journal_bytes
+            and raw_ji_b == reported.journal_index_bytes
+            and frag_mismatches == 0
+            and man_mismatches == 0
+            and rec_mismatches == 0
+            and j_mismatches == 0
+            and not counter_drift
+        )
+        return {
+            "budget_b": eff_b,
+            "reported_total_bytes": reported.total_repair_bytes,
+            "raw_total_bytes": raw_total,
+            "exact_match": exact_match,
+            "undercount_detected": undercount,
+            "counter_drift_detected": counter_drift,
+            "within_budget_raw": raw_total <= eff_b,
+            "row_mismatches": {
+                "fragments": frag_mismatches,
+                "manifests": man_mismatches,
+                "receipts": rec_mismatches,
+                "journal_entries": j_mismatches,
+            },
+        }
 
     def _select_checkpoint_to_evict(
         self,
@@ -1425,7 +1754,7 @@ class SQLiteStore:
         self.gc_orphan_fragments()
         evicted += self.prune_expired_receipts(current_epoch)
 
-        if self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes <= budget_b:
+        if self.measure_budget(budget_b, include_common_bytes=False, include_file_sizes=False).total_repair_bytes <= budget_b:
             return True, evicted
 
         st_row = self.conn.execute(
@@ -1463,7 +1792,7 @@ class SQLiteStore:
                 frag_rc[fid_i] = frag_rc.get(fid_i, 0) + 1
 
         # Evict optional intermediate checkpoint manifests
-        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
+        while self.measure_budget(budget_b, include_common_bytes=False, include_file_sizes=False).total_repair_bytes > budget_b:
             victim_mid = self._select_checkpoint_to_evict(
                 anchor_manifest_id=anchor_manifest_id,
                 anchor_cut=anchor_cut,
@@ -1484,7 +1813,7 @@ class SQLiteStore:
             evicted += 1
 
         # Evict oldest rolling journal entries (LateGraph-style policy)
-        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
+        while self.measure_budget(budget_b, include_common_bytes=False, include_file_sizes=False).total_repair_bytes > budget_b:
             pos = self.evict_oldest_journal_entry()
             if pos is None:
                 break
@@ -1494,7 +1823,7 @@ class SQLiteStore:
         jmin = self.get_journal_min_pos()
         self.conn.execute("UPDATE service_state SET journal_min_cut = ? WHERE id = 1", (jmin,))
 
-        return self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes <= budget_b, evicted
+        return self.measure_budget(budget_b, include_common_bytes=False, include_file_sizes=False).total_repair_bytes <= budget_b, evicted
 
     def initialize_store(
         self,

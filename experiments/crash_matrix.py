@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import signal
 import subprocess
 import sys
 import tempfile
@@ -15,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from erasure._proc import KILL_MECHANISM, hard_kill_process, is_hard_killed
 from erasure.replay import compare_states, replay_oracle
 from erasure.service import ErasureService
 from erasure.toy import ToyKernel, make_kt_demo_stream, make_random_stream
@@ -51,7 +51,7 @@ def _spawn_worker(spec: dict[str, Any], *, kill_on_reply: bool = False) -> tuple
             continue
         events.append(msg)
         if kill_on_reply and msg.get("event") == "reply":
-            proc.send_signal(signal.SIGKILL)
+            hard_kill_process(proc)
             break
     rc = proc.wait(timeout=15)
     return rc, events
@@ -162,7 +162,7 @@ def run_crash_matrix(
                 cmp = compare_states(snap, oracle_none)
                 row_still_present = svc.store.get_event_by_id(target.event_id) is not None
                 svc.close()
-                ok = (rc == -signal.SIGKILL) and cmp.exact_match and row_still_present
+                ok = is_hard_killed(rc) and cmp.exact_match and row_still_present
                 results.append(
                     CrashCaseResult(
                         policy=policy,
@@ -204,11 +204,11 @@ def run_crash_matrix(
                 svc.close()
                 if rec is None:
                     cmp = compare_states(snap, oracle_none)
-                    ok = (rc == -signal.SIGKILL) and cmp.exact_match and row_present
+                    ok = is_hard_killed(rc) and cmp.exact_match and row_present
                     obs = "old_valid" if ok else "mismatch_old"
                 else:
                     cmp = compare_states(snap, oracle_one)
-                    ok = (rc == -signal.SIGKILL) and cmp.exact_match and (not row_present)
+                    ok = is_hard_killed(rc) and cmp.exact_match and (not row_present)
                     obs = "new_valid" if ok else "mismatch_new"
                 results.append(
                     CrashCaseResult(
@@ -263,7 +263,7 @@ def run_crash_matrix(
                 cmp = compare_states(snap, oracle_one)
                 svc.close()
                 ok = (
-                    rc == -signal.SIGKILL
+                    is_hard_killed(rc)
                     and rc2 == 0
                     and reply is not None
                     and reply.get("replayed_receipt") is True
@@ -308,7 +308,7 @@ def run_crash_matrix(
             snap = svc.snapshot_state(probes)
             cmp = compare_states(snap, oracle_one)
             svc.close()
-            ok = parent_saw_ack and (rc == -signal.SIGKILL) and cmp.exact_match
+            ok = parent_saw_ack and is_hard_killed(rc, parent_initiated=True) and cmp.exact_match
             results.append(
                 CrashCaseResult(
                     policy=policy,
@@ -342,7 +342,7 @@ def run_crash_matrix(
                 snap = svc.snapshot_state(probes)
                 cmp = compare_states(snap, oracle_one)
                 svc.close()
-                ok = (rc_r == -signal.SIGKILL) and cmp.exact_match
+                ok = is_hard_killed(rc_r) and cmp.exact_match
                 results.append(
                     CrashCaseResult(
                         policy=policy,
@@ -414,7 +414,12 @@ def main(argv: list[str] | None = None) -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
         json.dumps(
-            {"passed": passed, "total": total, "results": [asdict(r) for r in results]},
+            {
+                "passed": passed,
+                "total": total,
+                "kill_mechanism": KILL_MECHANISM,
+                "results": [asdict(r) for r in results],
+            },
             indent=2,
         ),
         encoding="utf-8",

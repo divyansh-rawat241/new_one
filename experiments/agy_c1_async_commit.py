@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import json
-import selectors
-import signal
+import queue
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from erasure._proc import hard_kill_process, is_hard_killed
 from erasure.agy_oracle import canonical_full_state_digest, dumb_extract_weights, dumb_replay
 from erasure.concurrency import ConcurrentErasureService
 from erasure.toy import ToyKernel, make_kt_demo_stream
@@ -46,6 +47,23 @@ def _worker(db_path: str, phase: str) -> None:
         svc.close()
 
 
+def _readline_with_timeout(stream: Any, timeout: float = 15.0) -> str:
+    q: queue.Queue[str] = queue.Queue(maxsize=1)
+
+    def _reader() -> None:
+        try:
+            q.put(stream.readline())
+        except Exception:
+            q.put("")
+
+    t = threading.Thread(target=_reader, daemon=True)
+    t.start()
+    try:
+        return q.get(timeout=timeout)
+    except queue.Empty as exc:
+        raise TimeoutError(f"Timed out after {timeout}s waiting for worker barrier") from exc
+
+
 def _kill_at_phase(db_path: Path, phase: str) -> int:
     cmd = [sys.executable, "-m", "experiments.agy_c1_async_commit", "--worker", str(db_path), phase]
     with subprocess.Popen(
@@ -53,13 +71,9 @@ def _kill_at_phase(db_path: Path, phase: str) -> int:
     ) as proc:
         assert proc.stdout is not None
         try:
-            with selectors.DefaultSelector() as selector:
-                selector.register(proc.stdout, selectors.EVENT_READ)
-                if not selector.select(timeout=15):
-                    raise TimeoutError(f"Worker did not reach {phase}")
-                if proc.stdout.readline().strip() != phase:
-                    raise RuntimeError(f"Worker exited before reaching {phase}")
-            proc.send_signal(signal.SIGKILL)
+            if _readline_with_timeout(proc.stdout, timeout=15.0).strip() != phase:
+                raise RuntimeError(f"Worker exited before reaching {phase}")
+            hard_kill_process(proc)
             return proc.wait(timeout=15)
         finally:
             if proc.poll() is None:
@@ -120,7 +134,7 @@ def run_commit_boundary_trials(trials: int = 16) -> dict[str, Any]:
                     },
                 }
                 valid = (
-                    code == -signal.SIGKILL and (view.head_position, view.epoch) == (4, epoch)
+                    is_hard_killed(code, parent_initiated=True) and (view.head_position, view.epoch) == (4, epoch)
                     and canonical_full_state_digest(snapshot) == expected[epoch]
                     and service.audit_deletion_containment()["clean"]
                     and service.store.measure_budget().within_budget

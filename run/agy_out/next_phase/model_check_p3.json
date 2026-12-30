@@ -1,0 +1,29 @@
+[
+  {
+    "mode": "p6_full_append_delete_no_cas_bug",
+    "states_explored": 5363,
+    "violation_count": 467,
+    "retry_avoided_unrelated": 672,
+    "sample_violation": {
+      "inv": "P6-no-lost-append",
+      "trace": [
+        "DEL:capture(W=10)",
+        "APP:ev11(W->11)",
+        "DEL:blind_overwrite(W=10,e->1)",
+        "R0:read(10,1)",
+        "R0:pub(10,1)",
+        "R1:read(10,1)",
+        "R1:pub(10,1)"
+      ]
+    },
+    "passed": false
+  },
+  {
+    "mode": "p6_full_append_delete_cas",
+    "states_explored": 5363,
+    "violation_count": 0,
+    "retry_avoided_unrelated": 672,
+    "sample_violation": null,
+    "passed": true
+  }
+]

@@ -8,34 +8,21 @@ import warnings
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from erasure.agy_oracle import dumb_extract_weights
 from erasure.concurrency import ConcurrentErasureService, PredictionRequest
-from erasure.tgn import configure_deterministic_cpu, load_real_dataset, train_and_freeze_tgn
+from erasure.tgn import configure_deterministic_cpu, generate_synthetic_dataset, load_real_dataset, train_and_freeze_tgn
 from erasure.toy import ToyKernel
 from erasure.types import Event, NeighborEntry, NodeState
 
 
-def test_no_pytorch_nonwritable_warning_and_source_stays_readonly() -> None:
-    """B1: Read-only NumPy arrays produce zero PyTorch non-writable UserWarnings and remain immutable."""
-    configure_deterministic_cpu(seed=17, num_threads=1)
-    ds = load_real_dataset("wikipedia", data_dir="data", max_events=600, feature_dim=8, seed=17)
-    kernel, _ = train_and_freeze_tgn(
-        dataset_name=ds.name,
-        train_events=ds.train_events,
-        val_events=ds.val_events,
-        num_nodes=ds.num_nodes,
-        feature_dim=ds.feature_dim,
-        memory_dim=16,
-        epochs=1,
-        top_k=5,
-        seed=17,
-    )
-    mem_a = np.zeros(16, dtype=np.float32)
+def _assert_no_nonwritable_warnings(kernel) -> None:
+    mem_a = np.zeros(kernel.memory_dim, dtype=np.float32)
     mem_a.setflags(write=False)
-    mem_b = np.full(16, 0.25, dtype=np.float32)
+    mem_b = np.full(kernel.memory_dim, 0.25, dtype=np.float32)
     mem_b.setflags(write=False)
-    feat = np.linspace(0, 1, 8, dtype=np.float32)
+    feat = np.linspace(0, 1, kernel.feature_dim, dtype=np.float32)
     feat.setflags(write=False)
     ev = Event(position=1, event_id="ro-1", timestamp=2.0, source=0, destination=1, features=feat)
     s_a = NodeState(mem_a, 1.0)
@@ -55,6 +42,43 @@ def test_no_pytorch_nonwritable_warning_and_source_stays_readonly() -> None:
     assert not mem_a.flags.writeable
     assert not mem_b.flags.writeable
     assert not feat.flags.writeable
+
+
+def test_no_pytorch_nonwritable_warning_synthetic_readonly() -> None:
+    """Fresh-clone check: read-only NumPy arrays trigger zero PyTorch non-writable warnings."""
+    configure_deterministic_cpu(seed=17, num_threads=1)
+    ds = generate_synthetic_dataset(kind="wiki_like", num_nodes=24, num_events=180, feature_dim=8, seed=17)
+    kernel, _ = train_and_freeze_tgn(
+        dataset_name=ds.name,
+        train_events=ds.train_events,
+        val_events=ds.val_events,
+        num_nodes=ds.num_nodes,
+        feature_dim=ds.feature_dim,
+        memory_dim=16,
+        epochs=1,
+        top_k=5,
+        seed=17,
+    )
+    _assert_no_nonwritable_warnings(kernel)
+
+
+@pytest.mark.requires_wikipedia
+def test_no_pytorch_nonwritable_warning_and_source_stays_readonly() -> None:
+    """B1: Read-only NumPy arrays produce zero PyTorch non-writable UserWarnings and remain immutable."""
+    configure_deterministic_cpu(seed=17, num_threads=1)
+    ds = load_real_dataset("wikipedia", data_dir="data", max_events=600, feature_dim=8, seed=17)
+    kernel, _ = train_and_freeze_tgn(
+        dataset_name=ds.name,
+        train_events=ds.train_events,
+        val_events=ds.val_events,
+        num_nodes=ds.num_nodes,
+        feature_dim=ds.feature_dim,
+        memory_dim=16,
+        epochs=1,
+        top_k=5,
+        seed=17,
+    )
+    _assert_no_nonwritable_warnings(kernel)
 
 
 def test_multiconn_live_epoch_monotonic_and_receipt_epoch_exact() -> None:

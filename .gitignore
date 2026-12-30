@@ -5,6 +5,7 @@ data/wikipedia.csv
 __pycache__/
 *.pyc
 .pytest_cache/
+*.egg-info/
 .DS_Store
 
 # Transient SQLite WAL/SHM files & disposable cycle DBs

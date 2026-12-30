@@ -95,8 +95,9 @@ def test_interleaved_append_delete_rollover_and_restart(tmp_path, policy: str) -
 
 
 def test_cli_end_to_end_lifecycle(tmp_path) -> None:
+    import os
     db = str(tmp_path / "cli_e2e.sqlite")
-    env = {"PYTHONPATH": "src:."}
+    env = {**os.environ, "PYTHONPATH": f"src{os.pathsep}."}
 
     def _run(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(

@@ -1,0 +1,11 @@
+{
+  "file": "run\\agy_out\\phase11_remediation\\storage\\matched_wiki_1200.jsonl",
+  "total_rows": 1500,
+  "oracle_checked_rows": 0,
+  "matrix_checked": false,
+  "budget_violations": 0,
+  "total_mismatches": 0,
+  "max_score_diff": 0.0,
+  "passed": true,
+  "issues": []
+}

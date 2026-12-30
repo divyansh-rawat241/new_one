@@ -22,6 +22,7 @@ from erasure.tgn_attn import (
 from erasure.types import NeighborEntry
 
 
+@pytest.mark.requires_wikipedia
 def test_audit_jodie_csv_exact_counts_and_malformed_detection() -> None:
     wiki = audit_jodie_csv("data/wikipedia.csv")
     assert wiki["header_excluded"] is True
@@ -38,6 +39,34 @@ def test_audit_jodie_csv_exact_counts_and_malformed_detection() -> None:
     assert mooc["feature_dim"] == 4
 
 
+def test_audit_jodie_mooc_csv_exact_counts() -> None:
+    mooc = audit_jodie_csv("data/mooc.csv")
+    assert mooc["header_excluded"] is True
+    assert mooc["complete_events"] == 411749
+    assert mooc["skipped_malformed_rows"] == 0
+    assert mooc["feature_dim"] == 4
+
+
+def test_audit_jodie_csv_malformed_row_synthetic(tmp_path) -> None:
+    """Fresh-clone check verifying malformed/truncated row detection without wikipedia.csv."""
+    sample = tmp_path / "mini_jodie.csv"
+    sample.write_text(
+        "user,item,timestamp,state_label,f0,f1,f2,f3\n"
+        "0,1,1.0,0,0.1,0.2,0.3,0.4\n"
+        "0,2,2.0,1,0.5,0.6,0.7,0.8\n"
+        "1,2,3.0,0,0.9,1.0\n",
+        encoding="utf-8",
+    )
+    report = audit_jodie_csv(sample)
+    assert report["header_excluded"] is True
+    assert report["complete_events"] == 2
+    assert report["skipped_malformed_rows"] == 1
+    assert report["feature_dim"] == 4
+    assert report["malformed_details"][0]["row"] == 3
+    assert report["malformed_details"][0]["feat_len"] == 2
+
+
+@pytest.mark.requires_wikipedia
 def test_bipartite_negative_sampling_zero_leakage_and_zero_self_loops() -> None:
     ds = load_csv_dataset("data/wikipedia.csv", name="wikipedia", max_events=600, feature_dim=8, seed=17)
     assert ds.is_bipartite is True
@@ -76,6 +105,7 @@ def test_historical_negative_sampling_prefers_user_history_and_avoids_collisions
     assert used_uh2 is False and neg2 == 12
 
 
+@pytest.mark.requires_wikipedia
 def test_full_feature_loader_preserves_partitions_and_skips_truncated_tail() -> None:
     ds = load_full_feature_dataset("wikipedia", data_dir="data", max_events=70000)
     assert len(ds.prefix_events) + len(ds.post_events) == 65588

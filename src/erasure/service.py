@@ -504,7 +504,7 @@ class ErasureService:
                     new_head_mid = None
 
                 if self.config.policy != "unsafe_live":
-                    post_check = self.store.measure_budget(self.config.budget_b, include_common_bytes=False)
+                    post_check = self.store.measure_budget(self.config.budget_b, include_common_bytes=False, include_file_sizes=False)
                     if not post_check.within_budget:
                         raise BudgetInfeasibleError(
                             f"Append commit exceeds hard budget B={self.config.budget_b} "
@@ -832,7 +832,7 @@ class ErasureService:
                     self.store.delete_manifest(new_head_mid)
                     self.store.gc_orphan_fragments()
                     new_head_mid = None
-                    if not self.store.measure_budget(self.config.budget_b, include_common_bytes=False).within_budget:
+                    if not self.store.measure_budget(self.config.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget:
                         self.store.evict_oldest_receipts_for_budget(
                             self.config.budget_b, keep_request_id=request_id
                         )
@@ -845,11 +845,11 @@ class ErasureService:
                         head=st.head_position,
                         fallback_reason=fb_reason,
                     )
-                    if self.store.measure_budget(self.config.budget_b, include_common_bytes=False).within_budget:
+                    if self.store.measure_budget(self.config.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget:
                         self.store.write_receipt(
                             rec, current_epoch=new_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
                         )
-                        if not self.store.measure_budget(self.config.budget_b, include_common_bytes=False).within_budget:
+                        if not self.store.measure_budget(self.config.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget:
                             # Revert receipt fallback_reason bloat if it tips over tight B
                             rec = Receipt(
                                 request_id=request_id,
@@ -867,7 +867,7 @@ class ErasureService:
                                 self.config.budget_b, keep_request_id=request_id
                             )
 
-                post_check = self.store.measure_budget(self.config.budget_b, include_common_bytes=False)
+                post_check = self.store.measure_budget(self.config.budget_b, include_common_bytes=False, include_file_sizes=False)
                 if not post_check.within_budget:
                     raise BudgetInfeasibleError(
                         f"Delete commit exceeds hard budget B={self.config.budget_b} "
@@ -931,12 +931,48 @@ class ErasureService:
     # Scoring & inspection
     # ------------------------------------------------------------------
 
+    def _collect_multihop_neighbors(
+        self,
+        seeds: set[int],
+        *,
+        edge_type: str = "all",
+    ) -> dict[int, list]:
+        nbrs: dict[int, list] = {}
+        frontier = set(seeds)
+        max_layers = int(getattr(self.kernel, "num_layers", 2))
+        for layer_i in range(max_layers):
+            next_frontier: set[int] = set()
+            for nid in frontier:
+                if nid not in nbrs:
+                    entries = self.store.recent_neighbors(
+                        nid, self._head_position, self.config.top_k, edge_type=edge_type
+                    )
+                    nbrs[nid] = entries
+                    if layer_i + 1 < max_layers:
+                        for e in entries:
+                            if e.neighbor_id not in nbrs:
+                                next_frontier.add(e.neighbor_id)
+            frontier = next_frontier
+        return nbrs
+
     def predict(self, source: int, destination: int, query_timestamp: float, *, edge_type: str = "all") -> float:
         with self._gate:
             self._assert_recovered()
+            if hasattr(self.kernel, "score_with_multihop_attn"):
+                nbrs = self._collect_multihop_neighbors({source, destination}, edge_type=edge_type)
+                sc, _, _, _ = self.kernel.score_with_multihop_attn(
+                    src_id=source,
+                    dst_id=destination,
+                    all_memories=self._memories,  # type: ignore[arg-type]
+                    all_timestamps=self._timestamps,  # type: ignore[arg-type]
+                    all_neighbors=nbrs,
+                    query_timestamp=float(query_timestamp),
+                    head_position=self._head_position,
+                    epoch=self._active_epoch,
+                    top_k=self.config.top_k,
+                )
+                return float(sc)
             if hasattr(self.kernel, "score_with_attn"):
-                all_mems = [self._memories[n] for n in range(self.config.num_nodes)]
-                all_ts = [float(self._timestamps[n]) for n in range(self.config.num_nodes)]
                 nbrs = {
                     source: self.store.recent_neighbors(source, self._head_position, self.config.top_k, edge_type=edge_type),
                     destination: self.store.recent_neighbors(destination, self._head_position, self.config.top_k, edge_type=edge_type),
@@ -944,8 +980,8 @@ class ErasureService:
                 sc, _, _, _ = self.kernel.score_with_attn(
                     src_id=source,
                     dst_id=destination,
-                    all_memories=all_mems,
-                    all_timestamps=all_ts,
+                    all_memories=self._memories,  # type: ignore[arg-type]
+                    all_timestamps=self._timestamps,  # type: ignore[arg-type]
                     all_neighbors=nbrs,
                     query_timestamp=float(query_timestamp),
                     head_position=self._head_position,
@@ -973,7 +1009,23 @@ class ErasureService:
             )
             scores: dict[tuple[int, int, float], float] = {}
             if probes:
-                if hasattr(self.kernel, "score_with_attn"):
+                if hasattr(self.kernel, "score_with_multihop_attn"):
+                    all_mems = [self._memories[n] for n in range(self.config.num_nodes)]
+                    all_ts = [float(self._timestamps[n]) for n in range(self.config.num_nodes)]
+                    for p in probes:
+                        sc, _, _, _ = self.kernel.score_with_multihop_attn(
+                            src_id=p.source,
+                            dst_id=p.destination,
+                            all_memories=all_mems,
+                            all_timestamps=all_ts,
+                            all_neighbors=nbrs,
+                            query_timestamp=float(p.timestamp),
+                            head_position=self._head_position,
+                            epoch=self._active_epoch,
+                            top_k=self.config.top_k,
+                        )
+                        scores[(p.source, p.destination, p.timestamp)] = float(sc)
+                elif hasattr(self.kernel, "score_with_attn"):
                     all_mems = [self._memories[n] for n in range(self.config.num_nodes)]
                     all_ts = [float(self._timestamps[n]) for n in range(self.config.num_nodes)]
                     for p in probes:
@@ -1017,3 +1069,23 @@ class ErasureService:
 
     def budget_breakdown(self) -> BudgetBreakdown:
         return self.store.measure_budget(self.config.budget_b)
+
+    def verify_integrity(self) -> dict[str, object]:
+        """Run SQLite integrity, raw-row budget accounting, and deletion-containment checks."""
+        with self._gate:
+            sqlite_rows = self.store.integrity_check()
+            budget_audit = self.store.verify_budget_accounting(self.config.budget_b)
+            containment = self.store.audit_containment_tables()
+            sqlite_ok = sqlite_rows == ["ok"]
+            all_ok = (
+                sqlite_ok
+                and bool(budget_audit["exact_match"])
+                and bool(budget_audit["within_budget_raw"])
+                and bool(containment["clean"])
+            )
+            return {
+                "all_ok": all_ok,
+                "sqlite_integrity": sqlite_rows,
+                "budget_audit": budget_audit,
+                "containment_audit": containment,
+            }

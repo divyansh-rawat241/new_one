@@ -554,7 +554,9 @@ def test_parent_kill_during_fallback_recovery_then_reopen(tmp_path):
         service.store.delete_manifest_for_test(service.store.get_service_state().head_manifest_id)
     finally:
         service.close()
-    assert _kill_at_phase(db, "during_recovery") == -signal.SIGKILL
+    from erasure._proc import is_hard_killed
+
+    assert is_hard_killed(_kill_at_phase(db, "during_recovery"), parent_initiated=True)
     service = _open_service(db)
     try:
         view = service.recover()

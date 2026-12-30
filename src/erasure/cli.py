@@ -9,25 +9,20 @@ from pathlib import Path
 import numpy as np
 
 from erasure.demo import format_demo_output, run_demo
+from erasure.kernels import AnyKernel, load_kernel
 from erasure.service import ErasureService
+from erasure.showcase import format_showcase_output, run_showcase, write_showcase_report
 from erasure.tgn import (
     DatasetUnavailableError,
-    FrozenTGNKernel,
     generate_synthetic_dataset,
     load_real_dataset,
     train_and_freeze_tgn,
 )
-from erasure.toy import ToyKernel
 from erasure.types import RequestConflictError, ServiceConfig
 
 
-def _load_kernel(model_path: str | None) -> ToyKernel | FrozenTGNKernel:
-    if model_path is None:
-        return ToyKernel()
-    p = Path(model_path)
-    if not p.exists():
-        raise FileNotFoundError(f"Model file not found: {p}")
-    return FrozenTGNKernel.load(p)
+def _load_kernel(model_path: str | None) -> AnyKernel:
+    return load_kernel(model_path)
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
@@ -42,6 +37,23 @@ def cmd_demo(args: argparse.Namespace) -> int:
         and summary["transactional_recovery"]["after_restart_exact_match_oracle"]
     )
     return 0 if ok else 1
+
+
+def cmd_showcase(args: argparse.Namespace) -> int:
+    report = run_showcase(
+        policy=args.policy,
+        budget_b=args.budget,
+        compare_policies=args.compare_policies,
+    )
+    if args.output_report:
+        write_showcase_report(report, args.output_report)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(format_showcase_output(report))
+        if args.output_report:
+            print(f"\nReport written to: {args.output_report}")
+    return 0 if report["all_checks_passed"] else 1
 
 
 def cmd_train(args: argparse.Namespace) -> int:
@@ -164,10 +176,12 @@ def cmd_ingest(args: argparse.Namespace) -> int:
         source=args.source,
         destination=args.destination,
         features=feat,
+        edge_type=args.edge_type,
     )
     out = {
         "position": ev.position,
         "event_id": ev.event_id,
+        "edge_type": ev.edge_type,
         "head": svc.head_position,
         "epoch": svc.active_epoch,
         "anchor_cut": svc.anchor_cut,
@@ -200,11 +214,12 @@ def cmd_delete(args: argparse.Namespace) -> int:
 
 def cmd_predict(args: argparse.Namespace) -> int:
     svc = _open_existing(args.db, args.model)
-    score = svc.predict(args.source, args.destination, args.timestamp)
+    score = svc.predict(args.source, args.destination, args.timestamp, edge_type=args.edge_type)
     out = {
         "source": args.source,
         "destination": args.destination,
         "timestamp": args.timestamp,
+        "edge_type": args.edge_type,
         "score": score,
         "head": svc.head_position,
         "epoch": svc.active_epoch,
@@ -246,10 +261,45 @@ def cmd_status(args: argparse.Namespace) -> int:
         "wal_mode": svc.store.journal_mode,
         "synchronous": svc.store.synchronous_level,
         "budget": svc.budget_breakdown().to_dict(),
+        "storage_health": svc.store.storage_health(),
     }
     svc.close()
     print(json.dumps(out, indent=2))
     return 0
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    from erasure.store import SQLiteStore
+
+    store = SQLiteStore(args.db)
+    try:
+        st = store.get_service_state()
+        sqlite_rows = store.integrity_check()
+        budget_audit = store.verify_budget_accounting(st.budget_b)
+        containment = store.audit_containment_tables()
+        all_ok = (
+            sqlite_rows == ["ok"]
+            and bool(budget_audit["exact_match"])
+            and bool(budget_audit["within_budget_raw"])
+            and bool(containment["clean"])
+        )
+        out = {
+            "db": str(args.db),
+            "policy": st.policy,
+            "head": st.head_position,
+            "epoch": st.active_epoch,
+            "anchor_cut": st.anchor_cut,
+            "replay_on_restart": st.replay_on_restart,
+            "all_ok": all_ok,
+            "sqlite_integrity": sqlite_rows,
+            "budget_audit": budget_audit,
+            "containment_audit": containment,
+            "storage_health": store.storage_health(),
+        }
+        print(json.dumps(out, indent=2))
+        return 0 if all_ok else 1
+    finally:
+        store.close()
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -268,6 +318,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_demo.add_argument("--json", action="store_true")
     p_demo.set_defaults(func=cmd_demo)
+
+    p_show = sub.add_parser(
+        "showcase",
+        help="Run a single deterministic isolated ingest->delete->recover->verify showcase",
+    )
+    p_show.add_argument(
+        "--policy",
+        default="sparse_selective",
+        choices=["periodic_replay", "sparse_selective", "sparse_selective_value", "sparse_replay", "dense_journal"],
+    )
+    p_show.add_argument("--budget", type=int, default=65536, help="Logical repair storage budget B in bytes")
+    p_show.add_argument(
+        "--compare-policies",
+        action="store_true",
+        help="Also compare all 5 durable policies on the same deterministic scenario",
+    )
+    p_show.add_argument("--output-report", default=None, help="Optional JSON path to export the report")
+    p_show.add_argument("--json", action="store_true")
+    p_show.set_defaults(func=cmd_showcase)
 
     p_train = sub.add_parser("train", help="Train and freeze a deterministic CPU TGN model")
     p_train.add_argument(
@@ -311,6 +380,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ing.add_argument("--source", type=int, required=True)
     p_ing.add_argument("--destination", type=int, required=True)
     p_ing.add_argument("--features", required=True, help="Comma-separated float32 values")
+    p_ing.add_argument("--edge-type", default="all", help="Optional edge type label")
     p_ing.set_defaults(func=cmd_ingest)
 
     p_del = sub.add_parser("delete", help="Delete one or more post-deployment events atomically")
@@ -326,6 +396,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pred.add_argument("--source", type=int, required=True)
     p_pred.add_argument("--destination", type=int, required=True)
     p_pred.add_argument("--timestamp", type=float, required=True)
+    p_pred.add_argument("--edge-type", default="all", help="Filter temporal neighbors by edge type")
     p_pred.set_defaults(func=cmd_predict)
 
     p_rec = sub.add_parser("recover", help="Open DB and run startup recovery")
@@ -337,6 +408,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_st.add_argument("--db", required=True)
     p_st.add_argument("--model", default=None)
     p_st.set_defaults(func=cmd_status)
+
+    p_ver = sub.add_parser("verify", help="Audit SQLite integrity, raw-row budget accounting, and containment")
+    p_ver.add_argument("--db", required=True)
+    p_ver.set_defaults(func=cmd_verify)
 
     return parser
 

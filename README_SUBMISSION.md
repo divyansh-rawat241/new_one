@@ -8,20 +8,23 @@
 ```text
 .
 ├── docs/
-│   ├── manuscript.md            # Standalone submission draft (References + embedded CL-01..CL-46)
-│   ├── refs.bib                 # BibTeX references
-│   ├── agy_review.md            # Cumulative independent systems review (Phases 1–10)
+│   ├── manuscript.md            # Standalone submission draft (References + embedded claims ledger)
+│   ├── refs.bib                 # BibTeX references (incl. NeurIPS '22, AAAI '25, WWW '25)
+│   ├── agy_review.md            # Cumulative independent systems review (Phases 1–11 + N+1..N+10)
+│   ├── next_phase_audit.md      # Complete repository, consistency, and correctness audit
+│   ├── next_phase_results.md    # Multi-hop L=1 vs L=2, MOOC 5-policy+adaptive, 6k streaming results
 │   ├── kt.md                    # Knowledge transfer guide
 │   ├── demo_script.md           # 5-minute faculty demo script
-│   ├── report.md                # Baseline technical report
+│   ├── report.md                # Historical Study A baseline report (superseded)
 │   └── paper.md                 # Earlier draft (superseded by docs/manuscript.md)
 ├── src/erasure/
 │   ├── store.py, service.py, selective.py, journal.py, tgn.py, ...
-│   ├── tgn_attn.py              # Rossi et al. TGN-A (172-dim, 4-head MHA over nbr mems) + AttnReadSet
+│   ├── tgn_attn.py              # Rossi et al. 1-hop TGN-A (172-dim, 4-head MHA) + AttnReadSet
+│   ├── tgn_multihop.py          # True multi-hop (L=1 and L=2) recursive TGN-A + MultiHopAttnReadSet
 │   ├── agy_oracle.py            # 100% standalone replay oracle (zero erasure.* imports)
-│   └── concurrency.py           # View-based concurrent serving + edge_type + flag-gated CI
-├── experiments/                 # Baseline, crash matrix, model checkers, real-TGN, TGN-A, _safe_out.py
-├── tests/                       # 169 tests across original, AGY phases 1–10, gates 0–2, iterative audit, & cycles N+1..N+10
+│   └── concurrency.py           # View-based concurrent serving + edge_type + multi-hop validation
+├── experiments/                 # Baseline, crash matrix, model checkers, real-TGN, TGN-A, next_phase_eval.py
+├── tests/                       # 198 collected tests across 25 files (incl. test_next_phase.py)
 ├── configs/                     # Dataset & budget TOML configs
 ├── data/                        # SNAP JODIE mooc.csv & wikipedia.csv chronological prefix
 ├── run/
@@ -65,7 +68,7 @@ Do **not** claim any of the following based on this artifact:
 11. Cross-platform/GPU/BLAS bitwise determinism (verified only on `torch==2.12.0`, Apple M4, 1-thread CPU).
 12. Parallel speedup beyond the measured worker range (`1`–`16` spawned workers; knee at `4`w).
 13. Wall-clock speedup ratios without non-overlapping multi-trial CIs (lead with deterministic retry counts).
-14. Multi-hop `L>=2` temporal graph attention TGN (`tgn_attn.py` implements 1-hop `4`-head attention over neighbor memories).
+14. Multi-hop `L>=3` temporal graph attention TGN (`tgn_multihop.py` implements `L=1` and `L=2` recursive temporal attention; `L=2` evaluated on real MOOC and synthetic sparse community graphs, not `L>=3` or Wikipedia `L=2`).
 15. Real-data heterogeneous `edge_type` evaluation (validated on synthetic 3-type fixture only).
 16. Third external unipartite TGN benchmark (Reddit/GDELT/Twitter unavailable offline; only Wikipedia and MOOC prefixes evaluated).
 17. Historical node deletions predating horizon `H` or post-hoc node-feature mutations (atomic node erasure verified only when all incident edges lie within `H`).

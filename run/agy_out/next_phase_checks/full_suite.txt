@@ -1,0 +1,10 @@
+..............................s......s.................................. [ 36%]
+..s..s.s................................................................ [ 72%]
+......................................................                   [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_agy_phase7.py:65: Optional dataset data/wikipedia.csv not present (see docs/testing.md).
+SKIPPED [1] tests\test_agy_phase9.py:35: Optional dataset data/wikipedia.csv not present (see docs/testing.md).
+SKIPPED [1] tests\test_gate1_ml.py:25: Optional dataset data/wikipedia.csv not present (see docs/testing.md).
+SKIPPED [1] tests\test_gate1_ml.py:69: Optional dataset data/wikipedia.csv not present (see docs/testing.md).
+SKIPPED [1] tests\test_gate1_ml.py:108: Optional dataset data/wikipedia.csv not present (see docs/testing.md).
+193 passed, 5 skipped in 971.23s (0:16:11)

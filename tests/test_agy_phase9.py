@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+import pytest
+
 from experiments.agy_phase9_het_and_falsify import run_part_b_heterogeneous, run_part_d_falsification
 
 
@@ -22,8 +24,17 @@ def test_heterogeneous_edge_type_validation_and_absence_cutoff() -> None:
     assert res["strata"]["all_affected"]["retry_rate"] == 1.0
 
 
+def test_gru_state_erasure_and_simultaneous_ties_core() -> None:
+    """Fresh-clone check: GRU state erasure, bitwise erasure, and tie-breaking without wikipedia.csv."""
+    d = run_part_d_falsification(include_wikipedia=False)
+    assert d["D1_gru_ablation"]["gru_state_matters_for_erasure"] is True
+    assert d["D2_state_erasure"]["exact_bitwise_state_erasure"] is True
+    assert d["D5_tie_breaking"]["order_preserved_for_survivor"] is True
+
+
+@pytest.mark.requires_wikipedia
 def test_gru_state_erasure_and_simultaneous_ties() -> None:
-    d = run_part_d_falsification()
+    d = run_part_d_falsification(include_wikipedia=True)
     assert d["D1_gru_ablation"]["gru_state_matters_for_erasure"] is True
     assert d["D2_state_erasure"]["exact_bitwise_state_erasure"] is True
     assert d["D5_tie_breaking"]["order_preserved_for_survivor"] is True

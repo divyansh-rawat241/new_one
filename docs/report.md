@@ -1,5 +1,7 @@
 # The Deletion That Survives a Crash — Methods, Invariants, and Results
 
+> **Historical baseline notice:** This report documents the earlier **Study A** configuration (`max_events=600`, `feature_dim=8`, `memory_dim=16`, `H=120`, `checkpoint_interval=30`, `value_candidate_interval=15`, `N=40`, `1,200` rows, legacy shared-helper oracle). It is **superseded** for submission claims by the matched `checkpoint_interval=40`, `1,200`-event benchmarks (`run/agy_out/phase11_remediation/storage/`), the standalone manuscript ([`docs/manuscript.md`](manuscript.md)), and the next-phase audit and results ([`docs/next_phase_audit.md`](next_phase_audit.md), [`docs/next_phase_results.md`](next_phase_results.md)). Preserved verbatim below for provenance.
+
 > **Environment:** Apple M4 (16 GB RAM), macOS, Python `3.12.12`, `torch==2.12.0` (single-threaded CPU deterministic mode), `numpy==2.4.6`, `matplotlib==3.10.7`, `pytest==9.1.1`, stdlib `sqlite3` (`WAL`, `synchronous=FULL`, `foreign_keys=ON`).
 >
 > **Datasets used:**

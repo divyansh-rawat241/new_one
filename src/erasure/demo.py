@@ -9,14 +9,13 @@
 from __future__ import annotations
 
 import json
-import os
-import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
+from erasure._proc import KILL_MECHANISM, is_hard_killed
 from erasure.replay import compare_states, replay_oracle
 from erasure.service import ErasureService
 from erasure.toy import NODE_A, NODE_B, NODE_C, NODE_D, NODE_X, NODE_Y, ToyKernel, make_kt_demo_stream
@@ -151,7 +150,7 @@ def run_demo(db_path: str | Path | None = None, *, policy: str = "periodic_repla
                 "fault_point": "after_commit_before_reply",
             }
         )
-        killed_after_commit = (rc == -signal.SIGKILL)
+        killed_after_commit = is_hard_killed(rc)
 
         # Restart fresh child on the same persistent DB, retry the same request_id
         rc_retry, msgs_retry = _run_crash_worker(
@@ -206,6 +205,7 @@ def run_demo(db_path: str | Path | None = None, *, policy: str = "periodic_repla
             },
             "transactional_recovery": {
                 "killed_after_commit_before_reply": killed_after_commit,
+                "kill_mechanism": KILL_MECHANISM,
                 "worker_returncode": rc,
                 "retry_returncode": rc_retry,
                 "retry_receipt": retry_receipt,
@@ -245,8 +245,8 @@ def format_demo_output(summary: dict[str, Any]) -> str:
         f"(expected {summary['oracle_without_AB']['X-Y']}, unaffected!)",
         f"  >>> RESURRECTION REPRODUCED : {summary['unsafe_control']['resurrected']}",
         "",
-        "[2] TRANSACTIONAL durable repair + SIGKILL after commit before reply:",
-        f"  Child killed with SIGKILL?    {summary['transactional_recovery']['killed_after_commit_before_reply']} "
+        f"[2] TRANSACTIONAL durable repair + {summary['transactional_recovery'].get('kill_mechanism', 'SIGKILL')} after commit before reply:",
+        f"  Child hard-killed?            {summary['transactional_recovery']['killed_after_commit_before_reply']} "
         f"(rc={summary['transactional_recovery']['worker_returncode']})",
         f"  Retry receipt (idempotent)  : {json.dumps(summary['transactional_recovery']['retry_receipt'])}",
         f"  After restart matches oracle? {summary['transactional_recovery']['after_restart_exact_match_oracle']} "

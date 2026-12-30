@@ -1,0 +1,69 @@
+[
+  {
+    "mode": "unsafe_no_validation",
+    "states_explored": 650,
+    "violation_count": 72,
+    "stale_published": 72,
+    "retry_avoided_for_unrelated": 0,
+    "sample_violation": {
+      "inv": "I1",
+      "trace": [
+        "W:commit",
+        "R0:read@e0",
+        "W:install",
+        "W:ack",
+        "R0:pub_stale@1"
+      ],
+      "got": 112,
+      "expected": 1
+    },
+    "passed": false
+  },
+  {
+    "mode": "commit_is_visibility_bug",
+    "states_explored": 650,
+    "violation_count": 40,
+    "stale_published": 0,
+    "retry_avoided_for_unrelated": 0,
+    "sample_violation": {
+      "inv": "I3",
+      "trace": [
+        "W:commit",
+        "R0:read@e0",
+        "R0:pub_in_gap@1"
+      ],
+      "got": 112,
+      "expected": 1
+    },
+    "passed": false
+  },
+  {
+    "mode": "raw_db_read_bug",
+    "states_explored": 650,
+    "violation_count": 82,
+    "stale_published": 0,
+    "retry_avoided_for_unrelated": 0,
+    "sample_violation": {
+      "inv": "I8/I1",
+      "trace": [
+        "W:commit",
+        "R0:pin_mixed@e0/db1",
+        "W:install",
+        "W:ack",
+        "R0:pub_mixed@1"
+      ],
+      "got": 12,
+      "expected": 1
+    },
+    "passed": false
+  },
+  {
+    "mode": "per_read",
+    "states_explored": 1354,
+    "violation_count": 0,
+    "stale_published": 0,
+    "retry_avoided_for_unrelated": 126,
+    "sample_violation": null,
+    "passed": true
+  }
+]

@@ -36,6 +36,7 @@ from erasure.replay import plan_full_replay, replay_events_in_memory
 from erasure.selective import plan_selective_repair
 from erasure.store import SQLiteStore
 from erasure.tgn_attn import AttnReadSet, validate_attn_read_set
+from erasure.tgn_multihop import MultiHopAttnReadSet, validate_multihop_read_set
 from erasure.types import (
     BudgetInfeasibleError,
     DURABLE_POLICIES,
@@ -663,12 +664,37 @@ def validate_read_set(active_view: PinnedView, read_set: ReadSet) -> tuple[bool,
     return len(causes) == 0, tuple(causes)
 
 
+class _ViewMemLookup:
+    """Lazy O(1) per-node memory adapter over PinnedView (avoids O(num_nodes) copies)."""
+
+    __slots__ = ("_view",)
+
+    def __init__(self, view: PinnedView) -> None:
+        self._view = view
+
+    def __getitem__(self, node_id: int) -> np.ndarray:
+        return self._view._node_mem(node_id)
+
+
+class _ViewTsLookup:
+    """Lazy O(1) per-node timestamp adapter over PinnedView (avoids O(num_nodes) copies)."""
+
+    __slots__ = ("_view",)
+
+    def __init__(self, view: PinnedView) -> None:
+        self._view = view
+
+    def __getitem__(self, node_id: int) -> float:
+        return self._view._node_ts(node_id)
+
+
 def _validate_attn_against_view(
     active_view: PinnedView,
     read_set: AttnReadSet,
     req: PredictionRequest,
     *,
     attn_tau: float = 1.0,
+    expected_query_feat_digest: str | None = None,
 ) -> tuple[bool, tuple[str, ...]]:
     """Validate an AttnReadSet strictly against active_view (zero DB reads)."""
     causes: list[str] = []
@@ -676,7 +702,10 @@ def _validate_attn_against_view(
         return False, ("config",)
     if read_set.config_hash and active_view.config_hash != read_set.config_hash:
         return False, ("config",)
-    if read_set.query_feat_digest not in ("none", ""):
+    if expected_query_feat_digest is not None:
+        if read_set.query_feat_digest != expected_query_feat_digest:
+            return False, ("config",)
+    elif read_set.query_feat_digest not in ("none", ""):
         return False, ("config",)
     if req.source not in read_set.node_tokens or req.destination not in read_set.node_tokens:
         causes.append("memory")
@@ -1189,7 +1218,7 @@ class ConcurrentErasureService:
 
     def logical_repair_bytes(self) -> int:
         """Committed logical repair bytes B (excludes payload-free tombstones & common events)."""
-        return self.store.measure_budget(self.budget_b, include_common_bytes=False).total_repair_bytes
+        return self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False).total_repair_bytes
 
     def tombstone_bytes(self) -> int:
         return self.store.tombstone_count() * 16
@@ -1236,10 +1265,41 @@ class ConcurrentErasureService:
         self,
         view: PinnedView,
         req: PredictionRequest,
-    ) -> tuple[float, ReadSet | AttnReadSet, int]:
+    ) -> tuple[float, ReadSet | AttnReadSet | MultiHopAttnReadSet, int]:
+        if hasattr(self.kernel, "score_with_multihop_attn"):
+            mem_lookup = _ViewMemLookup(view)
+            ts_lookup = _ViewTsLookup(view)
+            # Fetch only the L-hop reachable frontier (strictly O(k^L), never O(num_nodes)).
+            nbrs: dict[int, list[NeighborEntry]] = {}
+            frontier = {req.source, req.destination}
+            max_layers = int(getattr(self.kernel, "num_layers", 2))
+            for layer_i in range(max_layers):
+                next_frontier: set[int] = set()
+                for nid in frontier:
+                    if nid not in nbrs:
+                        entries = view.neighbor_entries(nid, req.k, edge_type=req.edge_type)
+                        nbrs[nid] = entries
+                        if layer_i + 1 < max_layers:
+                            for e in entries:
+                                if e.neighbor_id not in nbrs:
+                                    next_frontier.add(e.neighbor_id)
+                frontier = next_frontier
+            sc, _, _, rs_mh = self.kernel.score_with_multihop_attn(
+                src_id=req.source,
+                dst_id=req.destination,
+                all_memories=mem_lookup,  # type: ignore[arg-type]
+                all_timestamps=ts_lookup,  # type: ignore[arg-type]
+                all_neighbors=nbrs,
+                query_timestamp=float(req.query_timestamp),
+                head_position=view.head_position,
+                epoch=view.epoch,
+                top_k=req.k,
+                config_hash=view.config_hash,
+            )
+            return float(sc), rs_mh, rs_mh.total_tokens()
         if hasattr(self.kernel, "score_with_attn"):
-            all_mems = view._all_memories_list()
-            all_ts = view._all_timestamps_list()
+            mem_lookup = _ViewMemLookup(view)
+            ts_lookup = _ViewTsLookup(view)
             nbrs = {
                 req.source: view.neighbor_entries(req.source, req.k, edge_type=req.edge_type),
                 req.destination: view.neighbor_entries(req.destination, req.k, edge_type=req.edge_type),
@@ -1247,8 +1307,8 @@ class ConcurrentErasureService:
             sc, _, _, rs = self.kernel.score_with_attn(
                 src_id=req.source,
                 dst_id=req.destination,
-                all_memories=all_mems,
-                all_timestamps=all_ts,
+                all_memories=mem_lookup,  # type: ignore[arg-type]
+                all_timestamps=ts_lookup,  # type: ignore[arg-type]
                 all_neighbors=nbrs,
                 query_timestamp=float(req.query_timestamp),
                 head_position=view.head_position,
@@ -1264,9 +1324,27 @@ class ConcurrentErasureService:
     def _validate_view_read_set(
         self,
         active: PinnedView,
-        rset: ReadSet | AttnReadSet,
+        rset: ReadSet | AttnReadSet | MultiHopAttnReadSet,
         req: PredictionRequest,
     ) -> tuple[bool, tuple[str, ...]]:
+        if isinstance(rset, MultiHopAttnReadSet):
+            nbrs = {
+                nid: active.neighbor_entries(nid, req.k, edge_type=req.edge_type)
+                for nmap in rset.hop_nbr_tokens.values()
+                for nid in nmap
+            }
+            return validate_multihop_read_set(
+                active_model_id=active.model_hash,
+                active_memories=_ViewMemLookup(active),  # type: ignore[arg-type]
+                active_timestamps=_ViewTsLookup(active),  # type: ignore[arg-type]
+                active_neighbors=nbrs,
+                read_set=rset,
+                top_k=req.k,
+                max_validated_hop=None,  # Exact mode ALWAYS validates ALL L hops!
+                attn_tau=self.attn_tau,
+                config_hash=active.config_hash,
+                required_endpoints=(req.source, req.destination),
+            )
         if isinstance(rset, AttnReadSet):
             return _validate_attn_against_view(active, rset, req, attn_tau=self.attn_tau)
         return validate_read_set(active, rset)
@@ -1615,16 +1693,16 @@ class ConcurrentErasureService:
                 )
                 if not within and evict_receipts_over_budget:
                     self._evict_receipts_for_budget(keep_request_id=request_id, current_epoch=new_epoch)
-                    within = self.store.measure_budget(self.budget_b, include_common_bytes=False).within_budget
+                    within = self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget
                 if not within and new_head_mid is not None:
                     self.conn.execute("UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1")
                     self.store.delete_manifest(new_head_mid)
                     self.store.gc_orphan_fragments()
                     new_head_mid = None
-                if evict_receipts_over_budget and not self.store.measure_budget(self.budget_b, include_common_bytes=False).within_budget:
+                if evict_receipts_over_budget and not self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget:
                     self._evict_receipts_for_budget(keep_request_id=request_id, current_epoch=new_epoch)
 
-                post_b = self.store.measure_budget(self.budget_b, include_common_bytes=False)
+                post_b = self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False)
                 if not post_b.within_budget:
                     raise BudgetInfeasibleError(
                         f"Delete commit exceeds hard budget B={self.budget_b} ({post_b.total_repair_bytes} bytes needed)"
@@ -1753,18 +1831,38 @@ class ConcurrentErasureService:
                     old_frag_map = self.store.get_manifest_fragment_map(old_head_mid) if old_head_mid is not None else {}
                     dirty_sids = {ev.source // self.shard_size, ev.destination // self.shard_size}
                     reuse_map = {sid: fid for sid, fid in old_frag_map.items() if sid not in dirty_sids}
-                    # Patch only dirty slices into a compact buffer for write_snapshot_manifest
-                    cand_mem = self._active_view._memories.copy()
-                    cand_ts = self._active_view._timestamps.copy()
-                    cand_mem[ev.source] = new_src.memory
-                    cand_ts[ev.source] = new_src.last_timestamp
-                    cand_mem[ev.destination] = new_dst.memory
-                    cand_ts[ev.destination] = new_dst.last_timestamp
-                    new_head_mid, _, _, _, _ = self.store.write_snapshot_manifest(
-                        cut=new_pos, epoch=st.active_epoch, kind="head",
-                        memories=cand_mem, timestamps=cand_ts, config=self.store_config,
-                        reuse_fragment_map=reuse_map,
-                    )
+                    # Build shard-only overrides for the 1-2 dirty shards (no full-array copy on steady-state appends).
+                    dirty_overrides: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+                    for sid in dirty_sids:
+                        start = sid * self.shard_size
+                        sm = self._active_view._shard_mems[sid].copy()
+                        st_ts = self._active_view._shard_ts[sid].copy()
+                        if start <= ev.source < start + sm.shape[0]:
+                            sm[ev.source - start] = new_src.memory
+                            st_ts[ev.source - start] = new_src.last_timestamp
+                        if start <= ev.destination < start + sm.shape[0]:
+                            sm[ev.destination - start] = new_dst.memory
+                            st_ts[ev.destination - start] = new_dst.last_timestamp
+                        dirty_overrides[sid] = (sm, st_ts)
+                    if old_head_mid is not None and len(reuse_map) + len(dirty_overrides) == self.store_config.num_shards():
+                        new_head_mid, _, _, _, _ = self.store.write_snapshot_manifest(
+                            cut=new_pos, epoch=st.active_epoch, kind="head",
+                            memories=None, timestamps=None, config=self.store_config,
+                            reuse_fragment_map=reuse_map,
+                            shard_overrides=dirty_overrides,
+                        )
+                    else:
+                        cand_mem = self._active_view._memories.copy()
+                        cand_ts = self._active_view._timestamps.copy()
+                        cand_mem[ev.source] = new_src.memory
+                        cand_ts[ev.source] = new_src.last_timestamp
+                        cand_mem[ev.destination] = new_dst.memory
+                        cand_ts[ev.destination] = new_dst.last_timestamp
+                        new_head_mid, _, _, _, _ = self.store.write_snapshot_manifest(
+                            cut=new_pos, epoch=st.active_epoch, kind="head",
+                            memories=cand_mem, timestamps=cand_ts, config=self.store_config,
+                            reuse_fragment_map=reuse_map,
+                        )
                     self.conn.execute("UPDATE service_state SET head_manifest_id = ? WHERE id = 1", (new_head_mid,))
                     if old_head_mid is not None:
                         self.store.delete_manifest(old_head_mid)
@@ -1772,12 +1870,12 @@ class ConcurrentErasureService:
                 else:
                     replay_on_restart = 1
 
-                # Periodic checkpoint
+                # Periodic checkpoint (reuses every fragment already linked in new_head_mid)
                 if write_checkpoint and new_head_mid is not None:
                     hm_map = self.store.get_manifest_fragment_map(new_head_mid)
                     self.store.write_snapshot_manifest(
                         cut=new_pos, epoch=st.active_epoch, kind="checkpoint",
-                        memories=cand_mem, timestamps=cand_ts, config=self.store_config,
+                        memories=None, timestamps=None, config=self.store_config,
                         reuse_fragment_map=hm_map,
                     )
 
@@ -1802,13 +1900,13 @@ class ConcurrentErasureService:
                 )
                 if not within:
                     self.store.evict_oldest_receipts_for_budget(self.budget_b)
-                    within = self.store.measure_budget(self.budget_b, include_common_bytes=False).within_budget
+                    within = self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget
                 if not within and new_head_mid is not None:
                     self.conn.execute("UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1")
                     self.store.delete_manifest(new_head_mid)
                 # Always GC orphan fragments atomically on append()!
                 self.store.gc_orphan_fragments()
-                post_b = self.store.measure_budget(self.budget_b, include_common_bytes=False)
+                post_b = self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False)
                 if not post_b.within_budget:
                     raise BudgetInfeasibleError(
                         f"Append commit exceeds hard budget B={self.budget_b} ({post_b.total_repair_bytes} bytes needed)"
@@ -2026,7 +2124,7 @@ class ConcurrentErasureService:
                     )
                     if not within:
                         self._evict_receipts_for_budget(keep_request_id=request_id, current_epoch=new_epoch)
-                        within = self.store.measure_budget(self.budget_b, include_common_bytes=False).within_budget
+                        within = self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget
                     if not within:
                         self.conn.execute("UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1")
                         self.store.delete_manifest(new_head_mid)
@@ -2043,7 +2141,7 @@ class ConcurrentErasureService:
                             head_position=cur_head,
                             fallback_reason=rewritten_fb,
                         )
-                        if not self.store.measure_budget(self.budget_b, include_common_bytes=False).within_budget:
+                        if not self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False).within_budget:
                             # Revert longer fallback_reason string if it tips over tight B
                             self._write_receipt_compat(
                                 request_id=request_id,
@@ -2055,7 +2153,7 @@ class ConcurrentErasureService:
                                 fallback_reason=fb_reason,
                             )
                             self._evict_receipts_for_budget(keep_request_id=request_id, current_epoch=new_epoch)
-                    post_b = self.store.measure_budget(self.budget_b, include_common_bytes=False)
+                    post_b = self.store.measure_budget(self.budget_b, include_common_bytes=False, include_file_sizes=False)
                     if not post_b.within_budget:
                         raise BudgetInfeasibleError(
                             f"CAS delete commit exceeds hard budget B={self.budget_b} ({post_b.total_repair_bytes} bytes needed)"

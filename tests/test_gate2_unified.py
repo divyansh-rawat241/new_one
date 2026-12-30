@@ -316,8 +316,9 @@ def test_pinned_view_byte_size_tracks_actual_feature_dim_and_bounded_conn_lru(tm
 
 
 def test_verify_compatibility_and_cli_persist_full_config(tmp_path) -> None:
+    import os
     db = tmp_path / "cli_cfg.sqlite"
-    env = {"PYTHONPATH": "src:."}
+    env = {**os.environ, "PYTHONPATH": f"src{os.pathsep}."}
     r_init = subprocess.run(
         [sys.executable, "-m", "erasure.cli", "init", "--db", str(db), "--policy", "sparse_selective_value",
          "--num-nodes", "6", "--horizon", "12", "--budget", "65536",

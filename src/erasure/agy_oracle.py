@@ -147,15 +147,22 @@ def canonical_node_digest(
     ts: float,
     nbrs: list[dict[str, Any]],
 ) -> str:
-    """Canonical SHA-256 digest of a single node's observable serving state."""
+    """Canonical SHA-256 digest of a single node's observable serving state.
+
+    Uses signed int32 ('i') for position so negative pre-deployment positions hash cleanly.
+    """
     h = hashlib.sha256()
     h.update(np.ascontiguousarray(mem, dtype=np.float32).tobytes())
     h.update(struct.pack("<d", float(ts)))
     h.update(struct.pack("<I", len(nbrs)))
     for e in nbrs:
         eid_b = str(e["event_id"]).encode("utf-8")
-        h.update(struct.pack("<IdII", int(e["position"]), float(e["timestamp"]), int(e["neighbor_id"]), len(eid_b)))
+        h.update(struct.pack("<idII", int(e["position"]), float(e["timestamp"]), int(e["neighbor_id"]), len(eid_b)))
         h.update(eid_b)
+        if "edge_type" in e and e["edge_type"] is not None:
+            et_b = str(e["edge_type"]).encode("utf-8")
+            h.update(struct.pack("<I", len(et_b)))
+            h.update(et_b)
         h.update(np.ascontiguousarray(e["features"], dtype=np.float32).tobytes())
     return h.hexdigest()
 

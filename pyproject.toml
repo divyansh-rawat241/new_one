@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tgn-event-erasure"
-version = "0.1.0"
-description = "Exact Event Erasure in Temporal Graph Networks Under a Fixed Storage Budget"
+version = "0.2.0"
+description = "Exact, crash-safe event deletion for Temporal Graph Networks under a fixed storage budget"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0",
@@ -14,12 +15,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+dashboard = [
+    "streamlit>=1.36",
+    "pandas>=2.0",
+]
 dev = [
     "pytest>=8.0",
+    "ruff>=0.6",
 ]
 pyg = [
     "torch-geometric>=2.5",
 ]
+
+[project.scripts]
+tgn-erasure = "erasure.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src", "."]
@@ -29,3 +38,19 @@ include = ["erasure*", "experiments*"]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "-ra"
+markers = [
+    "unit: Fast isolated unit tests with minimal I/O",
+    "integration: Multi-component tests exercising SQLite, CLI, or concurrent serving",
+    "slow: Long-running fuzz, scaled-storage, or heavy subprocess tests",
+    "crash: Subprocess hard-kill (SIGKILL / Windows os._exit) crash-recovery tests",
+    "requires_wikipedia: Tests requiring the optional local data/wikipedia.csv dataset",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["src", "tests", "experiments"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]

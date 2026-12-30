@@ -1,0 +1,22 @@
+{
+  "env": {
+    "python": "3.14.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16,
+    "torch": "2.16.0+cpu",
+    "numpy": "2.4.4",
+    "matplotlib": "3.11.2",
+    "sqlite3": "3.50.4",
+    "torch_num_threads": 12
+  },
+  "figures": [
+    "run\\agy_out\\next_phase\\figures\\multihop_l1_vs_l2.png",
+    "run\\agy_out\\next_phase\\figures\\mooc_6k_append_scaling.png",
+    "run\\agy_out\\next_phase\\figures\\mooc_5policy_slices.png"
+  ],
+  "exp1_complete": true,
+  "exp2_complete": true,
+  "exp3_complete": true
+}

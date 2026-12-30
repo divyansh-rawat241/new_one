@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
 import random
-import signal
 import sys
 import time
 from typing import Any
 
+from erasure._proc import hard_kill_self
 from erasure.service import ErasureService
 from erasure.tgn import FrozenTGNKernel
 from erasure.toy import ToyKernel
@@ -27,7 +26,7 @@ def _make_fault_hook(fault_point: str | None, jitter_ms: float | None = None):
             # Small jitter around COMMIT boundary for unsynchronized kill trials
             time.sleep(max(0.0, jitter_ms / 1000.0))
         print(json.dumps({"event": "fault_hit", "stage": stage}), flush=True)
-        os.kill(os.getpid(), signal.SIGKILL)
+        hard_kill_self()
 
     return _hook
 

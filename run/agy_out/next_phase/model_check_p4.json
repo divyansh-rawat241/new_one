@@ -1,0 +1,27 @@
+[
+  {
+    "mode": "p4_ci_crash_recovery_no_cas_bug",
+    "states_explored": 2321,
+    "crash_recoveries_checked": 984,
+    "violation_count": 345,
+    "sample_violation": {
+      "inv": "P6-no-lost-append-on-crash",
+      "trace": [
+        "DEL:capture(W=10)",
+        "APP:commit(W->11)",
+        "APP:install(W=11)",
+        "DEL:blind_commit(W=10,e->1)",
+        "CRASH(app=2,del=1)"
+      ]
+    },
+    "passed": false
+  },
+  {
+    "mode": "p4_ci_crash_recovery_cas",
+    "states_explored": 2301,
+    "crash_recoveries_checked": 974,
+    "violation_count": 0,
+    "sample_violation": null,
+    "passed": true
+  }
+]

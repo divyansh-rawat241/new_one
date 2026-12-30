@@ -1,0 +1,1149 @@
+{
+  "config": {
+    "seeds": [
+      17,
+      29,
+      41
+    ],
+    "horizon_h": 240,
+    "top_k": 4,
+    "num_deletions": 25,
+    "num_query_pairs": 60,
+    "epochs": 4
+  },
+  "datasets": {
+    "mooc_real_2000": {
+      "is_synthetic": false,
+      "num_nodes": 249,
+      "raw_feature_dim": 4,
+      "train_events": 1000,
+      "val_events": 300,
+      "post_events": 700,
+      "num_query_pairs": 85,
+      "num_deletions": 25,
+      "layers": {
+        "L1": {
+          "mean_val_ap": 0.7084556432118349,
+          "mean_val_ap_hist": 0.4996858224604366,
+          "mean_read_set_tokens": 10.6,
+          "mean_read_set_bytes": 307.4,
+          "mean_unique_nodes_read": 7.411764705882352,
+          "total_exact_stale_leaks": 0,
+          "total_h0_stale_leaks": 637,
+          "mean_exact_revalidation_rate": 0.864313725490196,
+          "mean_exact_val_latency_ms": 0.014882023534714699,
+          "seeds": [
+            {
+              "seed": 17,
+              "train_s": 20.641894300000786,
+              "best_val_ap": 0.6949159011579711,
+              "best_val_ap_hist": 0.5198060125924943,
+              "mean_read_set_tokens": 10.6,
+              "mean_read_set_bytes": 307.4,
+              "mean_unique_nodes_read": 7.411764705882353,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2125,
+                  "approved": 1149,
+                  "rejected": 976,
+                  "revalidation_rate": 0.45929411764705885,
+                  "revalidation_rate_ci95": [
+                    0.37692941176470585,
+                    0.5374235294117646
+                  ],
+                  "stale_leaks": 275,
+                  "stale_leak_rate_of_approved": 0.23933855526544823,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.2693825430421078,
+                    0.213723522429564,
+                    0.31977666684435596
+                  ],
+                  "abs_diff_median": 2.682209014892578e-07,
+                  "abs_diff_p95": 0.00011604130268096927,
+                  "abs_diff_max": 0.0016748309135437012,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.014376705887330258,
+                  "val_latency_p95_ms": 0.016899999536690302,
+                  "rejection_causes": {
+                    "memory": 976,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2125,
+                  "approved": 455,
+                  "rejected": 1670,
+                  "revalidation_rate": 0.7858823529411764,
+                  "revalidation_rate_ci95": [
+                    0.6959882352941177,
+                    0.8602470588235294
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.016010682358789968,
+                  "val_latency_p95_ms": 0.021300000298651867,
+                  "rejection_causes": {
+                    "neighbor_memory": 1659,
+                    "memory": 976,
+                    "neighborhood": 36
+                  }
+                }
+              }
+            },
+            {
+              "seed": 29,
+              "train_s": 19.422997499999838,
+              "best_val_ap": 0.6924297336086488,
+              "best_val_ap_hist": 0.5338730143072106,
+              "mean_read_set_tokens": 10.6,
+              "mean_read_set_bytes": 307.4,
+              "mean_unique_nodes_read": 7.411764705882353,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2125,
+                  "approved": 455,
+                  "rejected": 1670,
+                  "revalidation_rate": 0.7858823529411765,
+                  "revalidation_rate_ci95": [
+                    0.6724588235294117,
+                    0.8842470588235293
+                  ],
+                  "stale_leaks": 196,
+                  "stale_leak_rate_of_approved": 0.4307692307692308,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.34400665857788293,
+                    0.21515464857098157,
+                    0.47572204095802473
+                  ],
+                  "abs_diff_median": 8.344650268554688e-07,
+                  "abs_diff_p95": 0.00017759203910827637,
+                  "abs_diff_max": 0.0010361075401306152,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.014009552947861855,
+                  "val_latency_p95_ms": 0.01609999981155852,
+                  "rejection_causes": {
+                    "memory": 1670,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2125,
+                  "approved": 198,
+                  "rejected": 1927,
+                  "revalidation_rate": 0.9068235294117648,
+                  "revalidation_rate_ci95": [
+                    0.8244705882352942,
+                    0.9665882352941176
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.014132094118822887,
+                  "val_latency_p95_ms": 0.02007999955822015,
+                  "rejection_causes": {
+                    "memory": 1670,
+                    "neighbor_memory": 1927,
+                    "neighborhood": 36
+                  }
+                }
+              }
+            },
+            {
+              "seed": 41,
+              "train_s": 19.011923000000024,
+              "best_val_ap": 0.7380212948688846,
+              "best_val_ap_hist": 0.4453784404816047,
+              "mean_read_set_tokens": 10.6,
+              "mean_read_set_bytes": 307.4,
+              "mean_unique_nodes_read": 7.411764705882353,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2125,
+                  "approved": 598,
+                  "rejected": 1527,
+                  "revalidation_rate": 0.7185882352941176,
+                  "revalidation_rate_ci95": [
+                    0.6174000000000001,
+                    0.808470588235294
+                  ],
+                  "stale_leaks": 166,
+                  "stale_leak_rate_of_approved": 0.27759197324414714,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.29423256344369547,
+                    0.22279908679401966,
+                    0.36946774187428205
+                  ],
+                  "abs_diff_median": 1.9371509552001953e-07,
+                  "abs_diff_p95": 0.000157967209815979,
+                  "abs_diff_max": 0.0005541443824768066,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.013831105886150481,
+                  "val_latency_p95_ms": 0.015700000403739978,
+                  "rejection_causes": {
+                    "memory": 1527,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2125,
+                  "approved": 212,
+                  "rejected": 1913,
+                  "revalidation_rate": 0.9002352941176471,
+                  "revalidation_rate_ci95": [
+                    0.8192823529411764,
+                    0.9590588235294117
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.014503294126531245,
+                  "val_latency_p95_ms": 0.019999999494757503,
+                  "rejection_causes": {
+                    "memory": 1527,
+                    "neighbor_memory": 1911,
+                    "neighborhood": 36
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "L2": {
+          "mean_val_ap": 0.681992880251569,
+          "mean_val_ap_hist": 0.464024514498959,
+          "mean_read_set_tokens": 31.823529411764707,
+          "mean_read_set_bytes": 922.8823529411765,
+          "mean_unique_nodes_read": 16.341176470588234,
+          "total_exact_stale_leaks": 0,
+          "total_h0_stale_leaks": 338,
+          "mean_exact_revalidation_rate": 0.9330196078431373,
+          "mean_exact_val_latency_ms": 0.07820785882330372,
+          "seeds": [
+            {
+              "seed": 17,
+              "train_s": 115.53099610000027,
+              "best_val_ap": 0.6763450651924949,
+              "best_val_ap_hist": 0.46834193017926434,
+              "mean_read_set_tokens": 31.823529411764707,
+              "mean_read_set_bytes": 922.8823529411765,
+              "mean_unique_nodes_read": 16.341176470588234,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2125,
+                  "approved": 1163,
+                  "rejected": 962,
+                  "revalidation_rate": 0.4527058823529412,
+                  "revalidation_rate_ci95": [
+                    0.3816470588235294,
+                    0.5237764705882353
+                  ],
+                  "stale_leaks": 166,
+                  "stale_leak_rate_of_approved": 0.14273430782459157,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.1339968538806793,
+                    0.0879329896365936,
+                    0.19160961903949708
+                  ],
+                  "abs_diff_median": 5.960464477539063e-08,
+                  "abs_diff_p95": 0.0001262873411178589,
+                  "abs_diff_max": 0.0006150007247924805,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.03114541176610681,
+                  "val_latency_p95_ms": 0.07350000014412214,
+                  "rejection_causes": {
+                    "memory": 962,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2125,
+                  "approved": 499,
+                  "rejected": 1626,
+                  "revalidation_rate": 0.7651764705882352,
+                  "revalidation_rate_ci95": [
+                    0.6789999999999999,
+                    0.8409411764705882
+                  ],
+                  "stale_leaks": 32,
+                  "stale_leak_rate_of_approved": 0.06412825651302605,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.052393915455979705,
+                    0.026123680267042475,
+                    0.08115484010820558
+                  ],
+                  "abs_diff_median": 5.960464477539063e-08,
+                  "abs_diff_p95": 1.7881393432617188e-07,
+                  "abs_diff_max": 1.7881393432617188e-07,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.030684423539188335,
+                  "val_latency_p95_ms": 0.06868000018585008,
+                  "rejection_causes": {
+                    "memory": 962,
+                    "neighbor_memory": 1621,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_2": {
+                  "total_checks": 2125,
+                  "approved": 212,
+                  "rejected": 1913,
+                  "revalidation_rate": 0.900235294117647,
+                  "revalidation_rate_ci95": [
+                    0.825870588235294,
+                    0.9571882352941176
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.08459816470370723,
+                  "val_latency_p95_ms": 0.19702000008692264,
+                  "rejection_causes": {
+                    "memory": 962,
+                    "neighbor_memory": 1621,
+                    "hop2_neighbor_memory": 1909,
+                    "hop2_neighborhood": 102,
+                    "neighborhood": 36
+                  }
+                }
+              },
+              "tau_sweep_exact_vs_approx": {
+                "0.5": {
+                  "mode": "approximate_top_mass",
+                  "approved": 214,
+                  "rejected": 1911,
+                  "revalidation_rate": 0.8992941176470588,
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "abs_diff_max": 0.0
+                },
+                "0.8": {
+                  "mode": "approximate_top_mass",
+                  "approved": 214,
+                  "rejected": 1911,
+                  "revalidation_rate": 0.8992941176470588,
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "abs_diff_max": 0.0
+                },
+                "0.9": {
+                  "mode": "approximate_top_mass",
+                  "approved": 214,
+                  "rejected": 1911,
+                  "revalidation_rate": 0.8992941176470588,
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "abs_diff_max": 0.0
+                },
+                "0.95": {
+                  "mode": "approximate_top_mass",
+                  "approved": 214,
+                  "rejected": 1911,
+                  "revalidation_rate": 0.8992941176470588,
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "abs_diff_max": 0.0
+                },
+                "1.0": {
+                  "mode": "exact",
+                  "approved": 212,
+                  "rejected": 1913,
+                  "revalidation_rate": 0.900235294117647,
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "abs_diff_max": 0.0
+                }
+              }
+            },
+            {
+              "seed": 29,
+              "train_s": 84.56217470000047,
+              "best_val_ap": 0.6857739153860161,
+              "best_val_ap_hist": 0.4443297331713,
+              "mean_read_set_tokens": 31.823529411764707,
+              "mean_read_set_bytes": 922.8823529411765,
+              "mean_unique_nodes_read": 16.341176470588234,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2125,
+                  "approved": 704,
+                  "rejected": 1421,
+                  "revalidation_rate": 0.668705882352941,
+                  "revalidation_rate_ci95": [
+                    0.5736235294117646,
+                    0.7609411764705882
+                  ],
+                  "stale_leaks": 14,
+                  "stale_leak_rate_of_approved": 0.019886363636363636,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.015880955508200092,
+                    0.006183610496830311,
+                    0.027272196400091132
+                  ],
+                  "abs_diff_median": 5.960464477539063e-08,
+                  "abs_diff_p95": 5.066394805908201e-07,
+                  "abs_diff_max": 8.940696716308594e-07,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.02554545883108136,
+                  "val_latency_p95_ms": 0.06517999991046963,
+                  "rejection_causes": {
+                    "memory": 1421,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2125,
+                  "approved": 241,
+                  "rejected": 1884,
+                  "revalidation_rate": 0.8865882352941177,
+                  "revalidation_rate_ci95": [
+                    0.8094117647058825,
+                    0.9472941176470588
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.025452470588360858,
+                  "val_latency_p95_ms": 0.06794000018999212,
+                  "rejection_causes": {
+                    "memory": 1421,
+                    "neighbor_memory": 1880,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_2": {
+                  "total_checks": 2125,
+                  "approved": 109,
+                  "rejected": 2016,
+                  "revalidation_rate": 0.9487058823529412,
+                  "revalidation_rate_ci95": [
+                    0.8842235294117646,
+                    0.9882352941176471
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.06880964705787311,
+                  "val_latency_p95_ms": 0.18400000008114145,
+                  "rejection_causes": {
+                    "memory": 1421,
+                    "neighbor_memory": 1880,
+                    "hop2_neighbor_memory": 2016,
+                    "hop2_neighborhood": 102,
+                    "neighborhood": 36
+                  }
+                }
+              }
+            },
+            {
+              "seed": 41,
+              "train_s": 138.70010700000057,
+              "best_val_ap": 0.6838596601761957,
+              "best_val_ap_hist": 0.47940188014631274,
+              "mean_read_set_tokens": 31.823529411764707,
+              "mean_read_set_bytes": 922.8823529411765,
+              "mean_unique_nodes_read": 16.341176470588234,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2125,
+                  "approved": 573,
+                  "rejected": 1552,
+                  "revalidation_rate": 0.7303529411764705,
+                  "revalidation_rate_ci95": [
+                    0.6268235294117647,
+                    0.8249529411764706
+                  ],
+                  "stale_leaks": 158,
+                  "stale_leak_rate_of_approved": 0.2757417102966841,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.20220058766769294,
+                    0.13909904401154402,
+                    0.2647366888107019
+                  ],
+                  "abs_diff_median": 5.960464477539063e-08,
+                  "abs_diff_p95": 5.631148815155029e-05,
+                  "abs_diff_max": 0.00023943185806274414,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.03137868234497385,
+                  "val_latency_p95_ms": 0.06910000047355425,
+                  "rejection_causes": {
+                    "memory": 1552,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2125,
+                  "approved": 214,
+                  "rejected": 1911,
+                  "revalidation_rate": 0.8992941176470589,
+                  "revalidation_rate_ci95": [
+                    0.817870588235294,
+                    0.9585882352941176
+                  ],
+                  "stale_leaks": 38,
+                  "stale_leak_rate_of_approved": 0.17757009345794392,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0745189223883825,
+                    0.03233490272821457,
+                    0.12100678722298382
+                  ],
+                  "abs_diff_median": 5.960464477539063e-08,
+                  "abs_diff_p95": 4.5150518417358394e-07,
+                  "abs_diff_max": 5.066394805908203e-07,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.029344941188088235,
+                  "val_latency_p95_ms": 0.0673400001687696,
+                  "rejection_causes": {
+                    "memory": 1552,
+                    "neighbor_memory": 1908,
+                    "neighborhood": 36
+                  }
+                },
+                "max_hop_2": {
+                  "total_checks": 2125,
+                  "approved": 106,
+                  "rejected": 2019,
+                  "revalidation_rate": 0.9501176470588234,
+                  "revalidation_rate_ci95": [
+                    0.8847058823529413,
+                    0.9901176470588235
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.0812157647083308,
+                  "val_latency_p95_ms": 0.19305999958305617,
+                  "rejection_causes": {
+                    "memory": 1552,
+                    "neighbor_memory": 1908,
+                    "hop2_neighbor_memory": 2019,
+                    "hop2_neighborhood": 102,
+                    "neighborhood": 36
+                  }
+                }
+              }
+            }
+          ],
+          "total_h1_stale_leaks": 70,
+          "total_h1_approved": 954,
+          "h1_leak_rate_of_approved": 0.07337526205450734,
+          "max_h1_score_diff": 5.066394805908203e-07
+        }
+      }
+    },
+    "synthetic_sparse_community_1200": {
+      "is_synthetic": true,
+      "num_nodes": 240,
+      "raw_feature_dim": 4,
+      "train_events": 600,
+      "val_events": 180,
+      "post_events": 420,
+      "num_query_pairs": 84,
+      "num_deletions": 25,
+      "layers": {
+        "L1": {
+          "mean_val_ap": 0.5075654118124517,
+          "mean_val_ap_hist": 0.545349118567568,
+          "mean_read_set_tokens": 11.178571428571429,
+          "mean_read_set_bytes": 324.17857142857144,
+          "mean_unique_nodes_read": 7.75,
+          "total_exact_stale_leaks": 0,
+          "total_h0_stale_leaks": 296,
+          "mean_exact_revalidation_rate": 0.09809523809523808,
+          "mean_exact_val_latency_ms": 0.06061833334035962,
+          "seeds": [
+            {
+              "seed": 17,
+              "train_s": 41.09457819999989,
+              "best_val_ap": 0.4737350145028452,
+              "best_val_ap_hist": 0.5340739000316874,
+              "mean_read_set_tokens": 11.178571428571429,
+              "mean_read_set_bytes": 324.17857142857144,
+              "mean_unique_nodes_read": 7.75,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2100,
+                  "approved": 2014,
+                  "rejected": 86,
+                  "revalidation_rate": 0.04095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.02903571428571428,
+                    0.05333333333333333
+                  ],
+                  "stale_leaks": 92,
+                  "stale_leak_rate_of_approved": 0.04568023833167825,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.04604409439673856,
+                    0.03480915532387441,
+                    0.05793223156524526
+                  ],
+                  "abs_diff_median": 1.2367963790893555e-06,
+                  "abs_diff_p95": 1.75774097442627e-05,
+                  "abs_diff_max": 2.1696090698242188e-05,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.05579523809804717,
+                  "val_latency_p95_ms": 0.13027500008320197,
+                  "rejection_causes": {
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2100,
+                  "approved": 1894,
+                  "rejected": 206,
+                  "revalidation_rate": 0.0980952380952381,
+                  "revalidation_rate_ci95": [
+                    0.07760714285714285,
+                    0.11857142857142858
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.07085904762745832,
+                  "val_latency_p95_ms": 0.17251500016755017,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                }
+              }
+            },
+            {
+              "seed": 29,
+              "train_s": 46.084194000000025,
+              "best_val_ap": 0.5616062665186428,
+              "best_val_ap_hist": 0.5096267056543502,
+              "mean_read_set_tokens": 11.178571428571429,
+              "mean_read_set_bytes": 324.17857142857144,
+              "mean_unique_nodes_read": 7.75,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2100,
+                  "approved": 2014,
+                  "rejected": 86,
+                  "revalidation_rate": 0.04095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.02903571428571428,
+                    0.05333333333333333
+                  ],
+                  "stale_leaks": 105,
+                  "stale_leak_rate_of_approved": 0.052135054617676264,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0527798352324794,
+                    0.03985199964234525,
+                    0.06537739130885277
+                  ],
+                  "abs_diff_median": 1.3113021850585938e-06,
+                  "abs_diff_p95": 7.240176200866694e-05,
+                  "abs_diff_max": 0.0007380545139312744,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.049761047619627095,
+                  "val_latency_p95_ms": 0.12032500012537636,
+                  "rejection_causes": {
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2100,
+                  "approved": 1894,
+                  "rejected": 206,
+                  "revalidation_rate": 0.0980952380952381,
+                  "revalidation_rate_ci95": [
+                    0.07760714285714285,
+                    0.11857142857142858
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.06197780952702271,
+                  "val_latency_p95_ms": 0.14320500008579976,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                }
+              }
+            },
+            {
+              "seed": 41,
+              "train_s": 39.7556723000007,
+              "best_val_ap": 0.4873549544158674,
+              "best_val_ap_hist": 0.5923467500166661,
+              "mean_read_set_tokens": 11.178571428571429,
+              "mean_read_set_bytes": 324.17857142857144,
+              "mean_unique_nodes_read": 7.75,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2100,
+                  "approved": 2014,
+                  "rejected": 86,
+                  "revalidation_rate": 0.04095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.02903571428571428,
+                    0.05333333333333333
+                  ],
+                  "stale_leaks": 99,
+                  "stale_leak_rate_of_approved": 0.049155908639523335,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.04965710105283465,
+                    0.0369622874769564,
+                    0.062373096922994004
+                  ],
+                  "abs_diff_median": 5.364418029785156e-07,
+                  "abs_diff_p95": 2.9265880584716797e-05,
+                  "abs_diff_max": 4.3392181396484375e-05,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.03813352381041027,
+                  "val_latency_p95_ms": 0.09060999959729087,
+                  "rejection_causes": {
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2100,
+                  "approved": 1894,
+                  "rejected": 206,
+                  "revalidation_rate": 0.0980952380952381,
+                  "revalidation_rate_ci95": [
+                    0.07760714285714285,
+                    0.11857142857142858
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.04901814286659785,
+                  "val_latency_p95_ms": 0.12680499962698377,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "L2": {
+          "mean_val_ap": 0.511875678381531,
+          "mean_val_ap_hist": 0.5460417749929442,
+          "mean_read_set_tokens": 36.964285714285715,
+          "mean_read_set_bytes": 1071.9642857142858,
+          "mean_unique_nodes_read": 19.916666666666668,
+          "total_exact_stale_leaks": 0,
+          "total_h0_stale_leaks": 494,
+          "mean_exact_revalidation_rate": 0.18095238095238095,
+          "mean_exact_val_latency_ms": 0.22527682539533536,
+          "seeds": [
+            {
+              "seed": 17,
+              "train_s": 113.26310510000076,
+              "best_val_ap": 0.47944823761474376,
+              "best_val_ap_hist": 0.5089924216573434,
+              "mean_read_set_tokens": 36.964285714285715,
+              "mean_read_set_bytes": 1071.9642857142858,
+              "mean_unique_nodes_read": 19.916666666666668,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2100,
+                  "approved": 2014,
+                  "rejected": 86,
+                  "revalidation_rate": 0.04095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.02903571428571428,
+                    0.05333333333333333
+                  ],
+                  "stale_leaks": 195,
+                  "stale_leak_rate_of_approved": 0.0968222442899702,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.09688007775309908,
+                    0.07808709337416267,
+                    0.1147321506820371
+                  ],
+                  "abs_diff_median": 5.364418029785156e-07,
+                  "abs_diff_p95": 4.0054321289062446e-05,
+                  "abs_diff_max": 0.0001246631145477295,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.06132599999979166,
+                  "val_latency_p95_ms": 0.13113999966662956,
+                  "rejection_causes": {
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2100,
+                  "approved": 1894,
+                  "rejected": 206,
+                  "revalidation_rate": 0.0980952380952381,
+                  "revalidation_rate_ci95": [
+                    0.07760714285714285,
+                    0.11857142857142858
+                  ],
+                  "stale_leaks": 97,
+                  "stale_leak_rate_of_approved": 0.051214361140443504,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.05058303837329415,
+                    0.03812132261332357,
+                    0.06368037383585226
+                  ],
+                  "abs_diff_median": 2.384185791015625e-07,
+                  "abs_diff_p95": 2.5510787963867177e-06,
+                  "abs_diff_max": 3.4570693969726562e-06,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.07160014286412097,
+                  "val_latency_p95_ms": 0.15944500046316532,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_2": {
+                  "total_checks": 2100,
+                  "approved": 1720,
+                  "rejected": 380,
+                  "revalidation_rate": 0.18095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.15285714285714286,
+                    0.20761904761904762
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.22800633332432577,
+                  "val_latency_p95_ms": 0.473580000198126,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "hop2_neighbor_memory": 380,
+                    "memory": 86,
+                    "hop2_neighborhood": 127,
+                    "neighborhood": 49
+                  }
+                }
+              }
+            },
+            {
+              "seed": 29,
+              "train_s": 128.3269021999995,
+              "best_val_ap": 0.5149562428540772,
+              "best_val_ap_hist": 0.6125670089660897,
+              "mean_read_set_tokens": 36.964285714285715,
+              "mean_read_set_bytes": 1071.9642857142858,
+              "mean_unique_nodes_read": 19.916666666666668,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2100,
+                  "approved": 2014,
+                  "rejected": 86,
+                  "revalidation_rate": 0.04095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.02903571428571428,
+                    0.05333333333333333
+                  ],
+                  "stale_leaks": 82,
+                  "stale_leak_rate_of_approved": 0.0407149950347567,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.04066581034409755,
+                    0.028759123112589765,
+                    0.054346431559736036
+                  ],
+                  "abs_diff_median": 2.384185791015625e-07,
+                  "abs_diff_p95": 2.5287270545959475e-06,
+                  "abs_diff_max": 3.4570693969726562e-06,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.061164190473867903,
+                  "val_latency_p95_ms": 0.1324049995673704,
+                  "rejection_causes": {
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2100,
+                  "approved": 1894,
+                  "rejected": 206,
+                  "revalidation_rate": 0.0980952380952381,
+                  "revalidation_rate_ci95": [
+                    0.07760714285714285,
+                    0.11857142857142858
+                  ],
+                  "stale_leaks": 20,
+                  "stale_leak_rate_of_approved": 0.010559662090813094,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.010340219843600527,
+                    0.0056873471796421715,
+                    0.015610264784008785
+                  ],
+                  "abs_diff_median": 5.960464477539063e-08,
+                  "abs_diff_p95": 5.960464477539063e-08,
+                  "abs_diff_max": 5.960464477539063e-08,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.07158428570662745,
+                  "val_latency_p95_ms": 0.15020499954516708,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_2": {
+                  "total_checks": 2100,
+                  "approved": 1720,
+                  "rejected": 380,
+                  "revalidation_rate": 0.18095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.15285714285714286,
+                    0.20761904761904762
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.22169123808842933,
+                  "val_latency_p95_ms": 0.4310350003834173,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "hop2_neighbor_memory": 380,
+                    "memory": 86,
+                    "hop2_neighborhood": 127,
+                    "neighborhood": 49
+                  }
+                }
+              }
+            },
+            {
+              "seed": 41,
+              "train_s": 131.94506619999993,
+              "best_val_ap": 0.5412225546757722,
+              "best_val_ap_hist": 0.5165658943553992,
+              "mean_read_set_tokens": 36.964285714285715,
+              "mean_read_set_bytes": 1071.9642857142858,
+              "mean_unique_nodes_read": 19.916666666666668,
+              "validators": {
+                "max_hop_0": {
+                  "total_checks": 2100,
+                  "approved": 2014,
+                  "rejected": 86,
+                  "revalidation_rate": 0.04095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.02903571428571428,
+                    0.05333333333333333
+                  ],
+                  "stale_leaks": 217,
+                  "stale_leak_rate_of_approved": 0.10774577954319761,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.10783283013018749,
+                    0.0901783269869234,
+                    0.12485738508049021
+                  ],
+                  "abs_diff_median": 1.430511474609375e-06,
+                  "abs_diff_p95": 0.0001544117927551263,
+                  "abs_diff_max": 0.0010178089141845703,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.06256685714366281,
+                  "val_latency_p95_ms": 0.1368699994145572,
+                  "rejection_causes": {
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_1": {
+                  "total_checks": 2100,
+                  "approved": 1894,
+                  "rejected": 206,
+                  "revalidation_rate": 0.0980952380952381,
+                  "revalidation_rate_ci95": [
+                    0.07760714285714285,
+                    0.11857142857142858
+                  ],
+                  "stale_leaks": 107,
+                  "stale_leak_rate_of_approved": 0.056494192185850056,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.05574038848315935,
+                    0.04082425196832857,
+                    0.07202526739578642
+                  ],
+                  "abs_diff_median": 9.5367431640625e-07,
+                  "abs_diff_p95": 1.661181449890134e-05,
+                  "abs_diff_max": 4.774332046508789e-05,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.0736466190344453,
+                  "val_latency_p95_ms": 0.17335499992441322,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "memory": 86,
+                    "neighborhood": 49
+                  }
+                },
+                "max_hop_2": {
+                  "total_checks": 2100,
+                  "approved": 1720,
+                  "rejected": 380,
+                  "revalidation_rate": 0.18095238095238095,
+                  "revalidation_rate_ci95": [
+                    0.15285714285714286,
+                    0.20761904761904762
+                  ],
+                  "stale_leaks": 0,
+                  "stale_leak_rate_of_approved": 0.0,
+                  "per_del_leak_rate_mean_ci95": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "abs_diff_median": 0.0,
+                  "abs_diff_p95": 0.0,
+                  "abs_diff_max": 0.0,
+                  "threshold_05_flips": 0,
+                  "pairwise_rank_flips": 0,
+                  "val_latency_mean_ms": 0.226132904773251,
+                  "val_latency_p95_ms": 0.4430249998677027,
+                  "rejection_causes": {
+                    "neighbor_memory": 206,
+                    "hop2_neighbor_memory": 380,
+                    "memory": 86,
+                    "hop2_neighborhood": 127,
+                    "neighborhood": 49
+                  }
+                }
+              }
+            }
+          ],
+          "total_h1_stale_leaks": 224,
+          "total_h1_approved": 5682,
+          "h1_leak_rate_of_approved": 0.039422738472368886,
+          "max_h1_score_diff": 4.774332046508789e-05
+        }
+      }
+    }
+  }
+}

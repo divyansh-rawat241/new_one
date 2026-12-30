@@ -1,0 +1,875 @@
+{
+  "slices": {
+    "mooc_early_1200": {
+      "num_nodes": 173,
+      "window_active_nodes": 77,
+      "val_ap": 0.5762793508054351,
+      "mean_affected_frac_window": 0.38593073593073596,
+      "median_affected_frac_window": 0.2857142857142857,
+      "budgets": {
+        "tight": 17150,
+        "medium": 34300,
+        "generous": 82320
+      },
+      "budget_verifier_mismatches": 0,
+      "oracle_mismatches": 0
+    },
+    "mooc_late_1200": {
+      "num_nodes": 231,
+      "window_active_nodes": 115,
+      "val_ap": 0.6546560547094259,
+      "mean_affected_frac_window": 0.1456521739130435,
+      "median_affected_frac_window": 0.12173913043478261,
+      "budgets": {
+        "tight": 22650,
+        "medium": 45300,
+        "generous": 108720
+      },
+      "budget_verifier_mismatches": 0,
+      "oracle_mismatches": 0
+    }
+  },
+  "cells": {
+    "mooc_early_1200/generous/dense_journal": {
+      "n": 60,
+      "p50_ms": 66.21670000004087,
+      "p50_ci95": [
+        34.337199999754375,
+        110.86359999990236
+      ],
+      "p95_ms": 146.40823499989892,
+      "p99_ms": 155.81983000026412,
+      "mean_ms": 74.72908833331833,
+      "mean_ci95": [
+        62.480457916678915,
+        88.01958783334231
+      ],
+      "rec_p50_ms": 0.8363500000996282,
+      "mean_updates": 129.25,
+      "mean_repair_bytes": 55388.0,
+      "mean_budget_util": 0.672837706511176,
+      "fallback_rate": 0.4666666666666667,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/generous/periodic_replay": {
+      "n": 60,
+      "p50_ms": 90.4686000003494,
+      "p50_ci95": [
+        69.55185000015263,
+        108.35252499991802
+      ],
+      "p95_ms": 162.70599999979822,
+      "p99_ms": 169.67892999992728,
+      "mean_ms": 92.87729000000884,
+      "mean_ci95": [
+        82.34952454163704,
+        103.79866370836871
+      ],
+      "rec_p50_ms": 0.8486999995511724,
+      "mean_updates": 143.66666666666666,
+      "mean_repair_bytes": 41859.13333333333,
+      "mean_budget_util": 0.5084928733398121,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/generous/sparse_replay": {
+      "n": 60,
+      "p50_ms": 95.64080000018294,
+      "p50_ci95": [
+        77.10866375039132,
+        120.94319999960135
+      ],
+      "p95_ms": 168.25393999947664,
+      "p99_ms": 184.98808099980116,
+      "mean_ms": 99.9841349999618,
+      "mean_ci95": [
+        88.07702266662545,
+        112.67875174991897
+      ],
+      "rec_p50_ms": 0.8852000000842963,
+      "mean_updates": 143.66666666666666,
+      "mean_repair_bytes": 41859.13333333333,
+      "mean_budget_util": 0.5084928733398121,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/generous/sparse_selective": {
+      "n": 60,
+      "p50_ms": 75.15939999984766,
+      "p50_ci95": [
+        59.77409999968586,
+        85.9907062499701
+      ],
+      "p95_ms": 151.11030500024754,
+      "p99_ms": 162.91179500018188,
+      "mean_ms": 79.05333833336954,
+      "mean_ci95": [
+        69.33438545835656,
+        89.4630498333125
+      ],
+      "rec_p50_ms": 0.8771499997237697,
+      "mean_updates": 110.98333333333333,
+      "mean_repair_bytes": 41859.13333333333,
+      "mean_budget_util": 0.5084928733398121,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/generous/sparse_selective_value": {
+      "n": 60,
+      "p50_ms": 76.1304999996355,
+      "p50_ci95": [
+        58.73920000067301,
+        87.86225000039849
+      ],
+      "p95_ms": 156.55049499991947,
+      "p99_ms": 169.8842809999041,
+      "mean_ms": 79.21903666654846,
+      "mean_ci95": [
+        68.8875422082996,
+        90.56348941658824
+      ],
+      "rec_p50_ms": 0.8582000000387779,
+      "mean_updates": 110.98333333333333,
+      "mean_repair_bytes": 41859.13333333333,
+      "mean_budget_util": 0.5084928733398121,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/medium/dense_journal": {
+      "n": 60,
+      "p50_ms": 185.73680000054082,
+      "p50_ci95": [
+        163.7989662502605,
+        195.81400000060967
+      ],
+      "p95_ms": 231.53017500058013,
+      "p99_ms": 242.6706849994843,
+      "mean_ms": 165.61624666666526,
+      "mean_ci95": [
+        149.63297195834875,
+        180.66866741664094
+      ],
+      "rec_p50_ms": 0.9607500001038716,
+      "mean_updates": 212.16666666666666,
+      "mean_repair_bytes": 26058.25,
+      "mean_budget_util": 0.7597157434402334,
+      "fallback_rate": 0.8833333333333333,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/medium/periodic_replay": {
+      "n": 60,
+      "p50_ms": 165.15464999974938,
+      "p50_ci95": [
+        149.01480000025913,
+        176.1490999997477
+      ],
+      "p95_ms": 205.91410499982885,
+      "p99_ms": 208.12525800045478,
+      "mean_ms": 146.5038516666482,
+      "mean_ci95": [
+        131.72674129168436,
+        160.25757170829402
+      ],
+      "rec_p50_ms": 0.9509999995316321,
+      "mean_updates": 202.33333333333334,
+      "mean_repair_bytes": 25922.6,
+      "mean_budget_util": 0.7557609329446061,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/medium/sparse_replay": {
+      "n": 60,
+      "p50_ms": 172.2215499999038,
+      "p50_ci95": [
+        156.08848624982556,
+        179.44364999993923
+      ],
+      "p95_ms": 215.03339499981846,
+      "p99_ms": 225.4997619997084,
+      "mean_ms": 150.5228083332895,
+      "mean_ci95": [
+        135.53679316660615,
+        164.76303945831734
+      ],
+      "rec_p50_ms": 0.9829000000536325,
+      "mean_updates": 202.33333333333334,
+      "mean_repair_bytes": 25922.6,
+      "mean_budget_util": 0.7557609329446061,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/medium/sparse_selective": {
+      "n": 60,
+      "p50_ms": 194.89645000021483,
+      "p50_ci95": [
+        158.44749999996566,
+        205.3578087499772
+      ],
+      "p95_ms": 233.68235999996614,
+      "p99_ms": 247.29112600018195,
+      "mean_ms": 162.71869000006518,
+      "mean_ci95": [
+        143.91161883342306,
+        179.48379779176662
+      ],
+      "rec_p50_ms": 0.943249999636464,
+      "mean_updates": 185.95,
+      "mean_repair_bytes": 25922.6,
+      "mean_budget_util": 0.7557609329446061,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/medium/sparse_selective_value": {
+      "n": 60,
+      "p50_ms": 169.10384999982853,
+      "p50_ci95": [
+        143.18889999958628,
+        177.18859999968117
+      ],
+      "p95_ms": 213.88598000039565,
+      "p99_ms": 222.90039400025302,
+      "mean_ms": 140.89928333328317,
+      "mean_ci95": [
+        125.80877408331996,
+        156.5550386249428
+      ],
+      "rec_p50_ms": 0.9032000002662244,
+      "mean_updates": 166.13333333333333,
+      "mean_repair_bytes": 27679.666666666668,
+      "mean_budget_util": 0.8069873663751213,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/tight/dense_journal": {
+      "n": 60,
+      "p50_ms": 170.80144999999902,
+      "p50_ci95": [
+        160.68670000004204,
+        185.4796500001612
+      ],
+      "p95_ms": 216.3363350000509,
+      "p99_ms": 220.47389199979077,
+      "mean_ms": 173.3931799999785,
+      "mean_ci95": [
+        166.33695795828694,
+        180.7847847083205
+      ],
+      "rec_p50_ms": 144.72459999979037,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 13564.0,
+      "mean_budget_util": 0.7909037900874635,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/tight/periodic_replay": {
+      "n": 60,
+      "p50_ms": 178.21649999996225,
+      "p50_ci95": [
+        165.82949999974517,
+        182.35920000006445
+      ],
+      "p95_ms": 216.03746499936278,
+      "p99_ms": 218.07370699953935,
+      "mean_ms": 168.51599833328996,
+      "mean_ci95": [
+        161.138260999871,
+        176.03704829165963
+      ],
+      "rec_p50_ms": 148.28150000039386,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 13573.0,
+      "mean_budget_util": 0.7914285714285714,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/tight/sparse_replay": {
+      "n": 60,
+      "p50_ms": 206.7428000000291,
+      "p50_ci95": [
+        201.52969999980996,
+        213.95468500032845
+      ],
+      "p95_ms": 233.4296799997901,
+      "p99_ms": 235.79071700023633,
+      "mean_ms": 201.1367799999789,
+      "mean_ci95": [
+        193.96491195822136,
+        207.76245549996096
+      ],
+      "rec_p50_ms": 156.52660000023388,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 13573.0,
+      "mean_budget_util": 0.7914285714285714,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/tight/sparse_selective": {
+      "n": 60,
+      "p50_ms": 202.1463500000209,
+      "p50_ci95": [
+        195.43330000033166,
+        210.29470000030415
+      ],
+      "p95_ms": 232.49071499917588,
+      "p99_ms": 249.14945599997733,
+      "mean_ms": 196.2018950000432,
+      "mean_ci95": [
+        188.8567899583457,
+        203.2948349583929
+      ],
+      "rec_p50_ms": 165.6564499999149,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 13570.0,
+      "mean_budget_util": 0.7912536443148689,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_early_1200/tight/sparse_selective_value": {
+      "n": 60,
+      "p50_ms": 171.00315000016053,
+      "p50_ci95": [
+        167.2243500006516,
+        180.51269999978103
+      ],
+      "p95_ms": 206.26930500002345,
+      "p99_ms": 218.31215400025937,
+      "mean_ms": 171.9061933333402,
+      "mean_ci95": [
+        166.33067920829225,
+        177.19293520830092
+      ],
+      "rec_p50_ms": 140.32425000004878,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 13570.0,
+      "mean_budget_util": 0.7912536443148689,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/generous/dense_journal": {
+      "n": 60,
+      "p50_ms": 21.133049999662035,
+      "p50_ci95": [
+        17.751399999724526,
+        25.366200000007666
+      ],
+      "p95_ms": 109.86361499976736,
+      "p99_ms": 119.38635000008615,
+      "mean_ms": 33.715251666611344,
+      "mean_ci95": [
+        25.830739541662524,
+        41.622210541605675
+      ],
+      "rec_p50_ms": 0.5817000001115957,
+      "mean_updates": 50.35,
+      "mean_repair_bytes": 97359.25,
+      "mean_budget_util": 0.8955045069904343,
+      "fallback_rate": 0.15,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/generous/periodic_replay": {
+      "n": 60,
+      "p50_ms": 66.81509999998525,
+      "p50_ci95": [
+        52.916499999810185,
+        74.19430000027205
+      ],
+      "p95_ms": 115.95769499940614,
+      "p99_ms": 121.08566200025959,
+      "mean_ms": 65.82224500004183,
+      "mean_ci95": [
+        58.34876741671413,
+        72.9553650833763
+      ],
+      "rec_p50_ms": 0.7264500000019325,
+      "mean_updates": 133.0,
+      "mean_repair_bytes": 65535.73333333333,
+      "mean_budget_util": 0.6027937208731912,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/generous/sparse_replay": {
+      "n": 60,
+      "p50_ms": 56.790699999965,
+      "p50_ci95": [
+        49.564189999807695,
+        65.32189999961702
+      ],
+      "p95_ms": 95.83327999930589,
+      "p99_ms": 100.02483499994013,
+      "mean_ms": 58.489764999891726,
+      "mean_ci95": [
+        52.13618429155986,
+        64.66471091649699
+      ],
+      "rec_p50_ms": 0.5181999999877007,
+      "mean_updates": 133.0,
+      "mean_repair_bytes": 65535.73333333333,
+      "mean_budget_util": 0.6027937208731912,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/generous/sparse_selective": {
+      "n": 60,
+      "p50_ms": 32.43320000001404,
+      "p50_ci95": [
+        26.525400000537047,
+        40.925648750146586
+      ],
+      "p95_ms": 65.2588049994847,
+      "p99_ms": 78.37615600000389,
+      "mean_ms": 34.80354666665638,
+      "mean_ci95": [
+        30.61454954165015,
+        39.00793620832512
+      ],
+      "rec_p50_ms": 0.8327000000463158,
+      "mean_updates": 36.46666666666667,
+      "mean_repair_bytes": 65535.73333333333,
+      "mean_budget_util": 0.6027937208731912,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/generous/sparse_selective_value": {
+      "n": 60,
+      "p50_ms": 30.874150000272493,
+      "p50_ci95": [
+        24.81188625043842,
+        38.8572000001659
+      ],
+      "p95_ms": 73.94259499983487,
+      "p99_ms": 90.11191499990673,
+      "mean_ms": 36.99218333332889,
+      "mean_ci95": [
+        31.786444541777808,
+        42.28411899994966
+      ],
+      "rec_p50_ms": 0.8275999998659245,
+      "mean_updates": 36.46666666666667,
+      "mean_repair_bytes": 65535.73333333333,
+      "mean_budget_util": 0.6027937208731912,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/medium/dense_journal": {
+      "n": 60,
+      "p50_ms": 105.04674999992858,
+      "p50_ci95": [
+        101.96460000042862,
+        109.28009999952337
+      ],
+      "p95_ms": 138.46029499977703,
+      "p99_ms": 140.4846429997633,
+      "mean_ms": 96.29464999995132,
+      "mean_ci95": [
+        86.38022554162224,
+        104.89747483340238
+      ],
+      "rec_p50_ms": 0.6364999994730169,
+      "mean_updates": 207.41666666666666,
+      "mean_repair_bytes": 35803.666666666664,
+      "mean_budget_util": 0.7903679175864605,
+      "fallback_rate": 0.8666666666666667,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/medium/periodic_replay": {
+      "n": 60,
+      "p50_ms": 110.63605000026655,
+      "p50_ci95": [
+        105.54820000015752,
+        114.00909999974829
+      ],
+      "p95_ms": 136.99761499956367,
+      "p99_ms": 143.25224600011094,
+      "mean_ms": 99.94827000006505,
+      "mean_ci95": [
+        90.3779493333881,
+        108.84257820838987
+      ],
+      "rec_p50_ms": 0.8091499994407059,
+      "mean_updates": 205.66666666666666,
+      "mean_repair_bytes": 36024.0,
+      "mean_budget_util": 0.7952317880794701,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/medium/sparse_replay": {
+      "n": 60,
+      "p50_ms": 110.50269999986995,
+      "p50_ci95": [
+        103.88439874967617,
+        117.66030374997169
+      ],
+      "p95_ms": 140.95682999959536,
+      "p99_ms": 146.86670400007642,
+      "mean_ms": 100.973741666697,
+      "mean_ci95": [
+        91.92791270845419,
+        109.38415708333802
+      ],
+      "rec_p50_ms": 0.8242500002779707,
+      "mean_updates": 205.66666666666666,
+      "mean_repair_bytes": 36024.0,
+      "mean_budget_util": 0.7952317880794701,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/medium/sparse_selective": {
+      "n": 60,
+      "p50_ms": 46.091299999716284,
+      "p50_ci95": [
+        32.4163000000226,
+        68.64239999958954
+      ],
+      "p95_ms": 100.43425499993644,
+      "p99_ms": 111.67418300016833,
+      "mean_ms": 52.24222499996358,
+      "mean_ci95": [
+        44.589807166712106,
+        59.79116837499304
+      ],
+      "rec_p50_ms": 0.8675999997649342,
+      "mean_updates": 76.65,
+      "mean_repair_bytes": 36024.0,
+      "mean_budget_util": 0.7952317880794701,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/medium/sparse_selective_value": {
+      "n": 60,
+      "p50_ms": 86.03154999991602,
+      "p50_ci95": [
+        75.43634124982646,
+        92.53669999998237
+      ],
+      "p95_ms": 117.07250499966904,
+      "p99_ms": 121.56474699949284,
+      "mean_ms": 74.8198583333154,
+      "mean_ci95": [
+        66.11439341669931,
+        83.12863874998736
+      ],
+      "rec_p50_ms": 0.6176499996399798,
+      "mean_updates": 135.43333333333334,
+      "mean_repair_bytes": 34372.0,
+      "mean_budget_util": 0.7587637969094921,
+      "fallback_rate": 0.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/tight/dense_journal": {
+      "n": 60,
+      "p50_ms": 171.94849999941653,
+      "p50_ci95": [
+        165.23619999952643,
+        177.39400000027672
+      ],
+      "p95_ms": 214.6278200001234,
+      "p99_ms": 221.26174899986833,
+      "mean_ms": 170.56017833336531,
+      "mean_ci95": [
+        163.84952958335816,
+        177.46097237508215
+      ],
+      "rec_p50_ms": 105.61095000002751,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 17963.0,
+      "mean_budget_util": 0.7930684326710818,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/tight/periodic_replay": {
+      "n": 60,
+      "p50_ms": 175.9996499999943,
+      "p50_ci95": [
+        170.29480000019248,
+        188.25035000008938
+      ],
+      "p95_ms": 208.08612999967406,
+      "p99_ms": 235.8275030000641,
+      "mean_ms": 177.47171333330698,
+      "mean_ci95": [
+        171.405535041622,
+        184.0154791248881
+      ],
+      "rec_p50_ms": 115.28749999979482,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 17972.0,
+      "mean_budget_util": 0.7934657836644591,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/tight/sparse_replay": {
+      "n": 60,
+      "p50_ms": 168.3880999999019,
+      "p50_ci95": [
+        160.94969999994646,
+        175.74039999999513
+      ],
+      "p95_ms": 191.4957200003755,
+      "p99_ms": 196.6163670004971,
+      "mean_ms": 165.38300333336338,
+      "mean_ci95": [
+        159.40055612499424,
+        170.27255899996098
+      ],
+      "rec_p50_ms": 94.51655000020764,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 17972.0,
+      "mean_budget_util": 0.7934657836644591,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/tight/sparse_selective": {
+      "n": 60,
+      "p50_ms": 178.36029999989478,
+      "p50_ci95": [
+        171.2391999999454,
+        188.93124999976862
+      ],
+      "p95_ms": 226.51422999970237,
+      "p99_ms": 234.89328000025122,
+      "mean_ms": 181.89731166662568,
+      "mean_ci95": [
+        175.83223887499872,
+        187.87101145822587
+      ],
+      "rec_p50_ms": 114.17405000020153,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 17969.0,
+      "mean_budget_util": 0.7933333333333334,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    },
+    "mooc_late_1200/tight/sparse_selective_value": {
+      "n": 60,
+      "p50_ms": 175.34770000020217,
+      "p50_ci95": [
+        165.98000000021784,
+        184.59669999992911
+      ],
+      "p95_ms": 211.20966999978916,
+      "p99_ms": 226.6534520003824,
+      "mean_ms": 174.2183083332899,
+      "mean_ci95": [
+        167.55469258328048,
+        180.92306587496523
+      ],
+      "rec_p50_ms": 119.26074999973935,
+      "mean_updates": 239.0,
+      "mean_repair_bytes": 17969.0,
+      "mean_budget_util": 0.7933333333333334,
+      "fallback_rate": 1.0,
+      "oracle_mismatches": 0,
+      "budget_verifier_failures": 0
+    }
+  },
+  "paired_vs_replay": {
+    "mooc_early_1200/medium/sparse_selective_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": 16.214838333416992,
+      "mean_delta_ci95": [
+        4.892841916730504,
+        26.8351661251241
+      ],
+      "median_delta_ms": 9.910700000546058,
+      "cliffs_delta": 0.29055555555555557,
+      "win_rate_vs_replay": 0.35,
+      "corr_affected_frac_vs_delta": 0.30501195603962783
+    },
+    "mooc_early_1200/medium/sparse_selective_value_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -5.604568333365023,
+      "mean_delta_ci95": [
+        -18.60941095844093,
+        7.176712374877822
+      ],
+      "median_delta_ms": 6.425400000352965,
+      "cliffs_delta": 0.042222222222222223,
+      "win_rate_vs_replay": 0.45,
+      "corr_affected_frac_vs_delta": 0.3166057078055784
+    },
+    "mooc_early_1200/medium/dense_journal_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": 19.112395000017084,
+      "mean_delta_ci95": [
+        4.24926900006047,
+        34.10586766668944
+      ],
+      "median_delta_ms": 19.32115000045087,
+      "cliffs_delta": 0.24666666666666667,
+      "win_rate_vs_replay": 0.43333333333333335,
+      "corr_affected_frac_vs_delta": -0.12242140270054755
+    },
+    "mooc_early_1200/generous/sparse_selective_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -13.823951666639308,
+      "mean_delta_ci95": [
+        -21.250919208316265,
+        -7.136262750002895
+      ],
+      "median_delta_ms": -7.091599999967002,
+      "cliffs_delta": -0.18944444444444444,
+      "win_rate_vs_replay": 0.6666666666666666,
+      "corr_affected_frac_vs_delta": 0.19498186510786233
+    },
+    "mooc_early_1200/generous/sparse_selective_value_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -13.65825333346038,
+      "mean_delta_ci95": [
+        -21.912970625024474,
+        -6.531690916804493
+      ],
+      "median_delta_ms": -3.9427500000783766,
+      "cliffs_delta": -0.19277777777777777,
+      "win_rate_vs_replay": 0.6666666666666666,
+      "corr_affected_frac_vs_delta": 0.2638212328440873
+    },
+    "mooc_early_1200/generous/dense_journal_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -18.14820166669051,
+      "mean_delta_ci95": [
+        -25.121928708226353,
+        -10.428723333435158
+      ],
+      "median_delta_ms": -25.93410000054064,
+      "cliffs_delta": -0.245,
+      "win_rate_vs_replay": 0.7833333333333333,
+      "corr_affected_frac_vs_delta": 0.2224459136610004
+    },
+    "mooc_late_1200/medium/sparse_selective_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -47.70604500010146,
+      "mean_delta_ci95": [
+        -56.5600105835108,
+        -39.20946695850944
+      ],
+      "median_delta_ms": -50.38025000021662,
+      "cliffs_delta": -0.7122222222222222,
+      "win_rate_vs_replay": 0.9666666666666667,
+      "corr_affected_frac_vs_delta": 0.4190591014443947
+    },
+    "mooc_late_1200/medium/sparse_selective_value_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -25.128411666749646,
+      "mean_delta_ci95": [
+        -37.15228845846203,
+        -12.901619083417794
+      ],
+      "median_delta_ms": -18.139850000352453,
+      "cliffs_delta": -0.5461111111111111,
+      "win_rate_vs_replay": 0.7333333333333333,
+      "corr_affected_frac_vs_delta": 0.20608906891102546
+    },
+    "mooc_late_1200/medium/dense_journal_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -3.653620000113733,
+      "mean_delta_ci95": [
+        -8.982047666783805,
+        2.0882367915449622
+      ],
+      "median_delta_ms": -4.212950000692217,
+      "cliffs_delta": -0.1511111111111111,
+      "win_rate_vs_replay": 0.6333333333333333,
+      "corr_affected_frac_vs_delta": -0.20171184529376093
+    },
+    "mooc_late_1200/generous/sparse_selective_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -31.018698333385448,
+      "mean_delta_ci95": [
+        -36.66523037509819,
+        -25.632588833349246
+      ],
+      "median_delta_ms": -25.739100000464532,
+      "cliffs_delta": -0.6572222222222223,
+      "win_rate_vs_replay": 0.95,
+      "corr_affected_frac_vs_delta": -0.0820735824360512
+    },
+    "mooc_late_1200/generous/sparse_selective_value_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -28.830061666712936,
+      "mean_delta_ci95": [
+        -34.428594333393974,
+        -23.238273666759532
+      ],
+      "median_delta_ms": -25.42554999990898,
+      "cliffs_delta": -0.6083333333333333,
+      "win_rate_vs_replay": 0.9333333333333333,
+      "corr_affected_frac_vs_delta": 0.042870540658913686
+    },
+    "mooc_late_1200/generous/dense_journal_minus_replay": {
+      "n": 60,
+      "mean_delta_ms": -32.10699333343049,
+      "mean_delta_ci95": [
+        -38.345220666784975,
+        -26.23555420833669
+      ],
+      "median_delta_ms": -29.549150000548252,
+      "cliffs_delta": -0.6711111111111111,
+      "win_rate_vs_replay": 0.8833333333333333,
+      "corr_affected_frac_vs_delta": 0.2690439206521496
+    }
+  },
+  "adaptive_router": {
+    "train_slice": "mooc_early_1200/medium",
+    "learned_affected_frac_threshold": 0.1,
+    "train_eval": {
+      "threshold": 0.1,
+      "frac_routed_selective": 0.13333333333333333,
+      "router_mean_ms": 143.26593166664074,
+      "router_p50_ms": 165.15464999974938,
+      "router_p95_ms": 205.91410499982885,
+      "fixed_ss_mean_ms": 162.71869000006518,
+      "fixed_replay_mean_ms": 146.5038516666482,
+      "hindsight_oracle_mean_ms": 137.12284333340298
+    },
+    "test_mooc_late_medium": {
+      "threshold": 0.1,
+      "frac_routed_selective": 0.45,
+      "router_mean_ms": 73.52749500003786,
+      "router_p50_ms": 100.167749999855,
+      "router_p95_ms": 135.69697000007181,
+      "fixed_ss_mean_ms": 52.24222499996358,
+      "fixed_replay_mean_ms": 99.94827000006505,
+      "hindsight_oracle_mean_ms": 52.18434166660396
+    },
+    "test_mooc_late_generous": {
+      "threshold": 0.1,
+      "frac_routed_selective": 0.45,
+      "router_mean_ms": 51.23724666664202,
+      "router_p50_ms": 41.581200000109675,
+      "router_p95_ms": 106.10238999965983,
+      "fixed_ss_mean_ms": 34.80354666665638,
+      "fixed_replay_mean_ms": 65.82224500004183,
+      "hindsight_oracle_mean_ms": 34.707763333335606
+    }
+  },
+  "raw_jsonl": "run\\agy_out\\next_phase\\exp2_mooc_5policy_rows.jsonl"
+}

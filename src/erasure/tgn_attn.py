@@ -27,6 +27,7 @@ import torch.nn as nn
 
 from erasure.events import canonicalize_events
 from erasure.tgn import (
+    DatasetUnavailableError,
     TimeEncoder,
     _to_writable_f32_tensor,
     average_precision_score_simple,
@@ -113,6 +114,8 @@ def validate_attn_read_set(
     read_set: AttnReadSet,
     include_neighbor_memories: bool = True,
     attn_tau: float = 1.0,
+    expected_query_feat_digest: str | None = None,
+    required_endpoints: tuple[int, ...] | None = None,
 ) -> tuple[bool, tuple[str, ...]]:
     """Validate an AttnReadSet against active state.
 
@@ -122,10 +125,27 @@ def validate_attn_read_set(
     Setting ``0.0 < attn_tau < 1.0`` opts into approximate top-mass selective
     validation (validating only neighbors carrying cumulative attention mass >= tau
     on each endpoint).
+
+    ``expected_query_feat_digest``: when provided, the read set's query-feature
+    digest must match exactly; when omitted, any non-``"none"`` digest fails
+    closed with ``("config",)``.
+
+    ``required_endpoints``: when provided, every listed node must appear in
+    ``read_set.node_tokens``; otherwise the read set is incomplete and fails
+    closed with ``("memory",)``.
     """
     causes: list[str] = []
     if active_model_id != read_set.model_id:
         return False, ("config",)
+    if expected_query_feat_digest is not None:
+        if read_set.query_feat_digest != expected_query_feat_digest:
+            return False, ("config",)
+    elif read_set.query_feat_digest not in ("none", ""):
+        return False, ("config",)
+    if required_endpoints is not None and any(
+        int(ep) not in read_set.node_tokens for ep in required_endpoints
+    ):
+        return False, ("memory",)
     for nid, tok in read_set.node_tokens.items():
         if _sha_mem_ts(active_memories[nid], active_timestamps[nid]) != tok:
             causes.append("memory")
@@ -540,6 +560,15 @@ class ProperFrozenTGNKernel:
         mod.load_state_dict(p["state_dict"])
         return cls(mod, model_id=str(p["model_id"]))
 
+    def save(self, path: str | Path) -> None:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(self.state_bytes())
+
+    @classmethod
+    def load(cls, path: str | Path) -> ProperFrozenTGNKernel:
+        return cls.from_bytes(Path(path).read_bytes())
+
 
 @dataclass
 class FullFeatureDataset:
@@ -571,6 +600,8 @@ def load_full_feature_dataset(
     (such as wikipedia.csv's truncated trailing row 65589).
     """
     path = Path(data_dir) / f"{name}.csv"
+    if not path.exists():
+        raise DatasetUnavailableError(f"CSV dataset file not found: {path}")
     raw_events: list[tuple[float, str, int, int, np.ndarray]] = []
     node_map: dict[tuple[str, int], int] = {}
     user_ids: set[int] = set()

@@ -9,7 +9,10 @@ Writes strictly to run/agy_out/phase11_remediation/.
 from __future__ import annotations
 
 import json
-import resource
+try:
+    import resource
+except ImportError:  # Windows lacks POSIX resource module
+    resource = None  # type: ignore[assignment]
 import selectors
 import signal
 import subprocess

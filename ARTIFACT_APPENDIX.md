@@ -1,7 +1,7 @@
 # Artifact Appendix
 
 **Project:** *The Deletion That Survives a Crash: Exact Event Erasure in Temporal Graph Networks Under a Fixed Storage Budget*  
-**Environment:** macOS Apple M4 (16 GB RAM), Python 3.12, `requirements-lock.txt` (`numpy==2.4.6`, `torch==2.12.0`, `matplotlib==3.10.7`, `pytest==9.1.1`), stdlib `sqlite3`.  
+**Environment:** macOS Apple M4 (16 GB RAM), Python 3.12, `requirements-lock.txt` (`numpy==2.4.6`, `torch==2.12.0`, `matplotlib==3.10.7`, `pytest==9.1.1`), stdlib `sqlite3` for the preserved original/Phase 11 artifacts; next-phase artifacts under `run/agy_out/next_phase/` were recorded on Windows 11, Python 3.14.5, `numpy==2.4.4`, `torch==2.16.0+cpu`, `matplotlib==3.11.2`, `pytest==9.2.0`, `sqlite3==3.50.4` (see `run/agy_out/next_phase/environment.json`).  
 **Invocation prefix:** Run all commands from the repository root (`./`) with `PYTHONPATH=src:.` (and `MPLCONFIGDIR=/tmp/mplconfig` if plotting).  
 **Integrity rule:** All `experiments/agy_*.py` scripts (including `agy_phase11_gate3_unified.py`) default to `--output-dir run/agy_out/reruns` via `experiments/_safe_out.py` and **refuse to overwrite** existing files inside `run/archive_original/`, `run/agy_out/phase{2..10}/`, or `run/agy_out/phase11_remediation/`.
 
@@ -40,6 +40,16 @@
 | `run/agy_out/cycles_n10/cycles_summary.json` | 10 escalating adversarial cycles (`N+1`–`N+10`), multi-seed `CL-37`, 50k CSV audit | `PYTHONPATH=src:. python3 -m pytest tests/test_cycle_n10.py -q && PYTHONPATH=src:. python3 -m experiments.cycle_n10_eval` | `9 passed`; MOOC `80/612` (`13.07%`) ep-only stale vs `0/612` ext |
 | `run/agy_out/reruns/pending_resolved/` | Deterministic barrier `SIGKILL` (`CL-04`, `CL-44`, zero `time.sleep`) & dual-epoch `CL-38` | `PYTHONPATH=src:. python3 -m experiments.agy_c1_async_commit --output-dir run/agy_out/reruns/pending_resolved` | `CL-04`: `10/10` (`rc=-9`, `0` invalid); `CL-44`: del `4/4`, app `4/4`; `CL-38`: `19,200/19,200` checked, `0` stale |
 | `run/figures_submission/*.png` | Main Pareto figure & repair profile figure | `MPLCONFIGDIR=/tmp/mplconfig PYTHONPATH=src:. python3 -m experiments.report` | Clean PNGs matching `submission_results.jsonl` |
+| `tests/test_next_phase.py` | Actual `L=2` 2-hop leak vs `MultiHopAttnReadSet`, all-5-policy raw-row budget verifier + tamper test, hardened `agy_oracle`, `DatasetUnavailableError`, query-feature-digest fail-closed behavior | `PYTHONPATH=src:. python3 -m pytest tests/test_next_phase.py -v` | `11 passed` |
+| `tests/test_core_fundamentals.py` | Trigger-maintained `budget_counters`, legacy backfill, lazy `O(k^L)` view lookups (L=1/L=2), `storage_health`/`compact`, model-digest binding | `PYTHONPATH=src:. python3 -m pytest tests/test_core_fundamentals.py -v` | `4 passed` |
+| `tests/test_milestone_engineering.py` | Unified kernel loader, shard overrides, showcase/CLI report export, dashboard backend, CLI validation errors | `PYTHONPATH=src:. python3 -m pytest tests/test_milestone_engineering.py -v` | `6 passed` |
+| `tests/test_project_enhancements.py` | Cross-platform hard-kill contract & demo, CLI `verify`/`edge_type`, multi-hop `ErasureService` predict/snapshot/recover | `PYTHONPATH=src:. python3 -m pytest tests/test_project_enhancements.py -v` | `4 passed` |
+| `python -m erasure.cli showcase --compare-policies` | Deterministic one-command ingest → delete → reopen → oracle → integrity → 5-policy table | `PYTHONPATH=src:. python3 -m erasure.cli showcase --compare-policies` | `RESULT: PASS`; all 5 durable policies `exact=True` |
+| `python -m erasure.cli verify --db ...` | SQLite integrity + raw-row budget audit + tombstone containment | `PYTHONPATH=src:. python3 -m erasure.cli verify --db <path>` | Exit `0`, `all_ok=true`, `exact_match=true`, `clean=true` |
+| `run/agy_out/next_phase/exp1_multihop_l1_vs_l2.json` | True `L=1` vs `L=2` TGN-A (MOOC 2k + synthetic sparse community 1.2k, 3 seeds each) | `PYTHONPATH=src:. python3 -m experiments.next_phase_eval` | MOOC `L=2`: `h1` `70` leaks vs exact `0`, reval `93.3%`; syn. sparse `L=2`: `h1` `224` leaks vs exact `0`, reval `18.1%` |
+| `run/agy_out/next_phase/exp2_mooc_5policy_adaptive.json` | Matched `ci=40` 5-policy + adaptive router across 2 disjoint MOOC slices (`1,800` rows) | same | `0` oracle & `0` raw-row budget mismatches; `early` replay wins (`+16.21 ms`); `late` `ss` wins (`-47.71 ms`, `96.7%`) |
+| `run/agy_out/next_phase/exp3_long_horizon_mooc.json` | Post-Cycle-`N+1` `6,000`-event real MOOC streaming `append()` scaling | same | `early=7.015 → late=9.016 ms` (`1.29×`), `WAL=0 B` post-truncate, `5/5` raw-row budget exact |
+| `run/agy_out/next_phase/sha256.txt` | Checksums for all next-phase JSON/JSONL/PNG artifacts | `shasum -a 256 -c run/agy_out/next_phase/sha256.txt` | All OK |
 
 ## Oracle Independence Note
 

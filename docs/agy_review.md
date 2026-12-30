@@ -276,6 +276,26 @@ Full standalone report saved to [`run/agy_out/phase10/phase10_report.md`](../run
 - **Clean-directory reproduction:** `original_sha256.txt` **`12/12 OK`**, **`69 passed in 75.35s`** (`34` original + `35` extension/safety), **`ZERO_ARCHIVE_OVERWRITES_OK`**, **`CLEAN_ANON_ZERO_MATCHES`**.
 - **Final verdict: `SUBMIT` (strong systems/ML workshop or short paper)** (`11/11` criteria `PASS`). No milestone beyond Phase 10 started.
 
+---
+
+## Phase 11 Remediation & Post-Phase-11 Cycles (`N+1`–`N+10`) Summary
+
+*(Added during the next-phase repository audit to bring `docs/agy_review.md` into sync with `HEAD` `49e8054`.)*
+
+- **Phase 11 (`run/agy_out/phase11_remediation/`, `29/29` SHA-256 verified):**
+  - Unified `ErasureService` and `ConcurrentErasureService` onto a single SQLite `WAL` + `synchronous=FULL` schema (persisted `edge_type`, payload-free `tombstones`, full `service_state` config persistence, hard `budget_b` across all mutations).
+  - Fixed `dense_journal` fallback tainted-suffix retention (`prune_journal_from(earliest_pos)` on any fallback) and no-op receipt spam budget exhaustion (`CL-42`).
+  - Controlled `8,000`-event bipartite TGN vs TGN-A ablation (`CL-36`) confirming non-uniform per-head attention (Wiki `[0.645, 0.962, 0.500, 0.937]`; MOOC `[0.737, 0.645, 0.538, 0.847]`), revealing endpoint-only stale leaks (`11/2,507` Wiki, max `7.67e-4`; `455/2,384` = `19.09%` MOOC; `CL-37`) and exact `0`-leak recovery with `AttnReadSet` (`tau=1.0`).
+  - Matched `checkpoint_interval=40` `1,200`-event storage–latency benchmarks (`CL-06`–`CL-08`) + isolated `ci=20` density-vs-eviction ablation + sequential 30-delete live-DB stress tests.
+  - Real parent-sent `SIGKILL` tests: `CL-04` unified async (`20/20`: `8 old_valid, 12 new_valid, 0 invalid`) and `CL-44` TGN-A (`16/16`: delete `3/5`, append `3/5`, `0` invalid).
+  - Unified concurrent TGN-A (`CL-38`, `19,200` preds, `0` stale leaks under GIL threads), full-window stratified TGN-A crossover (`CL-39`), `L=0/1/2` causal taint & `tau` Pareto sweep (`CL-41`, `CL-46`), CSV audit (`CL-43`: Wiki `65,588` + `1` truncated row `65589`; MOOC `411,749`), and `12k` streaming baseline (`CL-45`: exposed `measure_budget()` full-table scan bottleneck `1.62 → 255.09 ms` Wiki, `0.77 → 58.49 ms` MOOC).
+- **Cycles `N+1`–`N+10` (`run/agy_out/cycles_n10/cycles_summary.json`, `169 passed in 108.65s` on macOS M4):**
+  - `N+1`: Added `include_common_bytes=False` to `SQLiteStore.measure_budget()` for internal hot budget checks (flattening `1,500` synthetic 172-dim appends `0.262 → 0.264 ms`; `2,000` real Wiki `0.432 → 0.621 ms`).
+  - `N+2`–`N+9`: `edge_type` metamorphic invariance, forged `AttnReadSet` fail-closed guards & `strict_feature_dim`, tight-budget receipt-flood hardening, journal epoch/timestamp tampering fallback, collision-free bipartite negative sampling in `_split_stream()`, manuscript conclusion sync & `benchmark.py` default `randomize_policy_order=True`, `initialize_store()` negative-input checks, and 100-op cross-engine differential fuzzing.
+  - `N+10`: Multi-seed `CL-37` (`seeds=17, 29, 41`, `600`-event slices: MOOC `80/612` = `13.07%` endpoint-only stale vs `0/612` extended) + 50k CSV load check.
+  - Deterministic stdin-blocked barrier `SIGKILL` reruns saved in `run/agy_out/reruns/pending_resolved/` (`CL-04` `10/10` + `CL-44` delete `4/4`, append `4/4`, `CL-38` `19,200/19,200` checked).
+- **Next-Phase Audit & Enhancement:** See [`docs/next_phase_audit.md`](next_phase_audit.md) and [`docs/next_phase_results.md`](next_phase_results.md) (actual `L=2` multi-hop TGN-A & `MultiHopAttnReadSet`, independent raw-row `verify_budget_accounting()`, hardened `agy_oracle.py`, Windows cross-platform baseline, and post-`N+1` `6k` MOOC streaming benchmark).
+
 
 
 
